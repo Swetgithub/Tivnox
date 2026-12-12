@@ -1,7 +1,7 @@
 # Development status
 
 - Spec: `Tivnox_MASTER_SPEC.md` v1.0, 1038 lines, Sections 0–21 and Appendices A–E.
-- Sprint: server Phases 1–4 are done. Phase 6 Console is in `tivnox-console`. Phase 5 Display is in `tivnox-display` (JVM tests and APKs; no device). Phases 7 and 8 are not done. Phase 0 needs a physical TV.
+- Sprint: server Phases 1–4 are done. Phase 6 Console and Phase 5 Display are in the tree. Phase 7 no-TV hardening is in. Phase 8 and Phase 0 are not done.
 - JDK: Temurin 21.0.12.1. Docker: not installed. Tests use embedded PostgreSQL (A-21).
 - Phase 1: tests green locally (`gradlew test`, embedded PostgreSQL). CI workflow authored, not executed here.
 - Phase 2 identity: `gradlew test` green locally. Includes login, refresh reuse, logout, password change, rate limit, staff authorization, tenant settings, and RLS.
@@ -9,6 +9,7 @@
 - Phase 4: session state machine, absolute deadlines, start/extend/lock, command log, ack, retry, expiry, db-scheduler, and the Section 14.1 simulator. `gradlew test` in `tivnox-server` on 2026-12-12: 25 tests passed, 0 failed.
 - Phase 6 Console: `tivnox-console` on branch `feature/remaining`. Vitest 6 passed. Playwright happy path 1 passed (2026-12-12). Server `gradlew test` after the dev embedded-Postgres hook: 25 passed, 0 failed.
 - Phase 5 Display: `tivnox-display`. Engine tests 16 passed (15 + 1) on 2026-12-12. Debug APK and unsigned minified release APK built. No device test. See `docs/phase-5-report.md` and `docs/tv-compatibility.md`.
-- Next: Phase 7 hardening that needs no physical TV. Real TVs are not verified.
+- Phase 7: TOTP, HSTS-on-prod, security review, load of 80 simulator devices at 20 ms command ack, kiosk receiver (unverified), signing and backup docs. See `docs/phase-7-report.md`.
+- Next: Phase 8 deployment files only. Do not deploy.
 - Contradictions kept in view: §0.2 ranks Section 2 over Appendix A, but Appendix A says the appendix wins; §3 labels A-01 an open question while §20 decides it; Phase 3's definition of done requires a simulator that §14.1 places in Phase 4.
 - Real-TV behaviour is not verified.

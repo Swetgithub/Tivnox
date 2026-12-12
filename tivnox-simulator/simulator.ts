@@ -132,6 +132,10 @@ async function run() {
     await hold();
     return;
   }
+  if (scenario === "load") {
+    await load();
+    return;
+  }
   const email = required("TIVNOX_EMAIL");
   const password = required("TIVNOX_PASSWORD");
   const access = await login(email, password);
@@ -321,6 +325,78 @@ async function hold() {
       // The next frame may be a heartbeat wait. Stay paired.
     }
   }
+}
+
+async function load() {
+  const email = required("TIVNOX_EMAIL");
+  const password = required("TIVNOX_PASSWORD");
+  const access = await login(email, password);
+  const wanted = Number(process.env.TIVNOX_LOAD_DEVICES ?? "20");
+  const paired: { token: string; deviceId: string; stationId: string }[] = [];
+  for (let index = 0; index < wanted; index++) {
+    const device = await pairOrStop(access, "LOAD-" + index);
+    if (!device) {
+      break;
+    }
+    paired.push(device);
+  }
+  if (paired.length === 0) {
+    fail("no devices paired");
+  }
+  const sockets: Live[] = [];
+  for (const device of paired) {
+    const socket = await connect(device.token);
+    await hello(socket, device.deviceId, new Engine());
+    sockets.push(socket);
+  }
+  const started = performance.now();
+  await start(access, paired[0].stationId);
+  await waitCommand(sockets[0], "SESSION_START");
+  const commandMs = Math.round(performance.now() - started);
+  for (const socket of sockets) {
+    socket.close();
+  }
+  finish({ devices: paired.length, wanted, commandMs });
+}
+
+async function pairOrStop(access: string, name: string) {
+  const created = await fetch(`${base}/api/v1/device/pairing/requests`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      installation_id: crypto.randomUUID(),
+      platform: "simulator",
+      app_version: "0.1.0",
+      capabilities: ["overlay", "local_timer"]
+    })
+  });
+  if (!created.ok) {
+    return null;
+  }
+  const pairing = await created.json() as { pairing_request_id: string; code: string; poll_secret: string };
+  const claimed = await fetch(`${base}/api/v1/stations/pair`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
+    body: JSON.stringify({ code: pairing.code, name })
+  });
+  if (!claimed.ok) {
+    return null;
+  }
+  const station = await claimed.json() as { station_id: string };
+  let token = "";
+  let deviceId = "";
+  for (let attempt = 0; attempt < 5 && !token; attempt++) {
+    const poll = await fetch(`${base}/api/v1/device/pairing/requests/${pairing.pairing_request_id}`, {
+      headers: { "x-poll-secret": pairing.poll_secret }
+    });
+    const body = await poll.json() as { device_token?: string; device_id?: string };
+    token = body.device_token ?? "";
+    deviceId = body.device_id ?? "";
+  }
+  if (!token) {
+    return null;
+  }
+  return { token, deviceId, stationId: station.station_id };
 }
 
 async function login(email: string, password: string) {

@@ -111,8 +111,8 @@ async function ok<T>(response: Response): Promise<T> {
 }
 
 export const api = {
-  login(email: string, password: string) {
-    return send("/api/v1/auth/login", { method: "POST", auth: false, body: { email, password } }, false).then((response) =>
+  login(email: string, password: string, totp?: string) {
+    return send("/api/v1/auth/login", { method: "POST", auth: false, body: { email, password, ...(totp ? { totp } : {}) } }, false).then((response) =>
       ok<TokenResponse>(response).then((body) => {
         setAccessToken(body.access_token);
         armRefresh(body.expires_in);
@@ -130,6 +130,17 @@ export const api = {
     return send("/api/v1/auth/password", { method: "POST", body: { currentPassword, newPassword } }, true).then((response) =>
       ok<void>(response),
     );
+  },
+  setupTotp() {
+    return send("/api/v1/auth/2fa/setup", { method: "POST" }, true).then((response) => ok<{ secret: string; otpauth_uri: string }>(response));
+  },
+  enableTotp(code: string) {
+    return send("/api/v1/auth/2fa/enable", { method: "POST", body: { code } }, true).then((response) =>
+      ok<{ recovery_codes: string[] }>(response),
+    );
+  },
+  disableTotp(password: string, code: string) {
+    return send("/api/v1/auth/2fa/disable", { method: "POST", body: { password, code } }, true).then((response) => ok<void>(response));
   },
   stations(cursor?: string) {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";

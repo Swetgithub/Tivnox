@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.spring.modulith.core)
     implementation(libs.db.scheduler)
     implementation(libs.embedded.postgres)
+    implementation(libs.totp)
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")

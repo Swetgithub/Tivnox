@@ -38,5 +38,5 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [ ] Phase 0 PoC table and gate G0 (owner, physical TV)
 - [x] Phase 5 Display (FR-C04, FR-C05, FR-C06, FR-C08, FR-C16) as JVM tests and an APK. Real-device rows in `docs/tv-compatibility.md` are PENDING. See `docs/phase-5-report.md`.
 - [x] Phase 6 Console (FR-C13, FR-C14, §12). `tivnox-console`. Vitest 6 passed. Playwright happy path 1 passed. See `docs/phase-6-report.md`. No automated WCAG scanner. 2FA screen waits for Phase 7.
-- [ ] Phase 7 Hardening (SEC-07, SEC-01–SEC-20)
+- [x] Phase 7 Hardening that needs no physical TV. TOTP, security review, simulator load (80 devices, 20 ms), kiosk receiver unverified, signing docs, backup script not run (`pg_dump` missing). See `docs/phase-7-report.md`.
 - [ ] Phase 8 Pilot

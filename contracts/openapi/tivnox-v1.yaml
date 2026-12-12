@@ -41,6 +41,24 @@ paths:
       summary: Change password
       responses:
         "204": { description: Password changed and refresh family revoked }
+  /api/v1/auth/2fa/setup:
+    post:
+      summary: Start TOTP enrolment for an owner
+      responses:
+        "200": { description: secret and otpauth_uri, once }
+        "409": { description: TOTP_ALREADY }
+  /api/v1/auth/2fa/enable:
+    post:
+      summary: Confirm a TOTP code and return recovery codes once
+      responses:
+        "200": { description: recovery_codes }
+        "401": { description: AUTH_FAILED }
+  /api/v1/auth/2fa/disable:
+    post:
+      summary: Turn TOTP off with password and a current code
+      responses:
+        "204": { description: Secret and recovery codes removed }
+        "401": { description: AUTH_FAILED }
   /api/v1/staff:
     get:
       summary: List staff

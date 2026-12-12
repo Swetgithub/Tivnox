@@ -21,7 +21,7 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 | FR-C15 multi-tenant | 1, 2, 3 | AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql`, `TenancyDataConfig` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` (session rows, commands, and console events) |
 | FR-C16 light and fast TV app | 5 | 13.8 budgets, AT-02 | `tivnox-display` release APK | Release APK 505653 bytes, unsigned. Idle memory and CPU are unverified |
 | SEC-08 tenant isolation | 1, 2 | RLS tests, AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` |
-| SEC-01, SEC-02–07, SEC-09–20 | per Section 10 | security tests, ASVS review | partial: headers and prod TLS flag in `SecurityConfig`; SEC-05 console memory token in `src/lib/token.ts` | `Phase2IdentityTest` for SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-10, SEC-14. `src/test/no-web-storage.test.ts` and `token.test.ts`. SEC-07 is Phase 7 |
+| SEC-01, SEC-02–07, SEC-09–20 | per Section 10 | security tests, ASVS review | See `docs/security-review.md` | `Phase7TotpTest` for SEC-07. Other rows in that review |
 | NFR-01 … NFR-10 | per Section 17 | load and acceptance tests | — | — |
 
 Real-TV behaviour is not verified. Phase 0 table in Section 13.9 is still pending.

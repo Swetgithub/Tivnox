@@ -1,10 +1,9 @@
-# Handoff (2026-12-12, after Display)
+# Handoff (2026-12-12, after Phase 7)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
-- Phase 6 Console is committed. Phase 5 Display is in `tivnox-display/` (this commit). Report: `docs/phase-5-report.md`.
-- Engine: `SessionEngineTest` 15 passed, `ProtocolContractTest` 1 passed. Debug APK 6068875 bytes. Unsigned minified release APK 505653 bytes. No keystore.
-- SDK used, not downloaded: `C:\Users\Admin\AppData\Local\Android\Sdk`. AGP 8.13.2, OkHttp 4.12.0, Kotlin 2.5.0 (ADR 0007).
-- Not verified: any tablet or TV. `docs/tv-compatibility.md` is all PENDING. `DeviceConnection` base URL is `https://localhost`.
-- Not started: Phase 7 (TOTP, security review, load test, kiosk guide, signing docs, backup script) and Phase 8 (workflows, deploy files, runbook). Do not deploy.
-- Still open from earlier phases: pairing-expiry job, refresh-token cleanup, presence-on-db-scheduler. Do not edit V1–V4.
-- Next: Phase 7. Choose a TOTP library in an ADR. Do not generate a keystore.
+- Phase 6 Console and Phase 5 Display are committed. Phase 7 (this commit) is the no-TV hardening. Report: `docs/phase-7-report.md`.
+- Server `gradlew test` after HSTS: 27 passed, 0 failed (includes `Phase7TotpTest` 2). Console Vitest 6 passed.
+- Load: default pairing cap 20 refused the 21st device. With the cap raised to 80 for that process only, 80 devices connected and one start ack took 20 ms. Not 500. Machine was not saturated.
+- `pg_dump` is not on PATH. Backup script was not run. No keystore. No deploy.
+- Not verified: any tablet or TV. `docs/tv-compatibility.md` is all PENDING. Kiosk provisioning is unverified. Release APK is unsigned.
+- Next: Phase 8 files only. Check the Dockerfile. Add `.github/workflows/console.yml`, `display.yml`, `security.yml`. Write `infra/deploy` and `docs/runbook.md` for the free-tier pilot in spec 15.3 after checking current limits. Do not deploy, create accounts, or touch production.

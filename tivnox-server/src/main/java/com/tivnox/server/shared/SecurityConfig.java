@@ -48,6 +48,7 @@ public class SecurityConfig {
                                 .hasAnyRole("OWNER", "STAFF")
                         .requestMatchers("/api/v1/stations/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/audit/**", "/api/v1/settings/**").hasRole("OWNER")
+                        .requestMatchers("/api/v1/auth/2fa/**").hasRole("OWNER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(request -> {
@@ -65,21 +66,25 @@ public class SecurityConfig {
                                 ApiExceptionHandler.write(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication is required."))
                         .accessDeniedHandler((request, response, exception) ->
                                 ApiExceptionHandler.write(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "You cannot do that.")))
-                .headers(this::headers);
+                .headers(configured -> headers(configured, requireTls));
         if (requireTls) {
             http.requiresChannel(channel -> channel.anyRequest().requiresSecure());
         }
         return http.build();
     }
 
-    private void headers(HeadersConfigurer<HttpSecurity> headers) {
+    private void headers(HeadersConfigurer<HttpSecurity> headers, boolean requireTls) {
         headers.contentSecurityPolicy(csp -> csp.policyDirectives(
                 "default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"));
         headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny);
         headers.contentTypeOptions(Customizer.withDefaults());
         headers.referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER));
         headers.addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
-        headers.httpStrictTransportSecurity(HeadersConfigurer.HstsConfig::disable);
+        if (requireTls) {
+            headers.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000));
+        } else {
+            headers.httpStrictTransportSecurity(HeadersConfigurer.HstsConfig::disable);
+        }
     }
 
     @Bean

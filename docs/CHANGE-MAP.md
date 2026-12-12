@@ -48,7 +48,7 @@ Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `
 
 Server: `tivnox-server/src/main/resources/application.yml` plus `application-dev.yml`, `application-test.yml`, `application-prod.yml`.
 
-Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI). `TOTP_ENCRYPTION_KEY` is named in Section 11.4 and is not read by code yet.
+Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default).
 
 Dev profile sets `tivnox.session.seconds-per-minute` to 1. Production stays 60.
 

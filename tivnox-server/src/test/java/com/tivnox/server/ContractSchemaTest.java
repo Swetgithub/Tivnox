@@ -28,7 +28,10 @@ class ContractSchemaTest {
                 "/ws/console",
                 "/api/v1/stations/{id}/sessions",
                 "/api/v1/stations/{id}/sessions/current/extend",
-                "/api/v1/stations/{id}/lock")) {
+                "/api/v1/stations/{id}/lock",
+                "/api/v1/auth/2fa/setup",
+                "/api/v1/auth/2fa/enable",
+                "/api/v1/auth/2fa/disable")) {
             assertThat(openapi).contains(path);
         }
     }

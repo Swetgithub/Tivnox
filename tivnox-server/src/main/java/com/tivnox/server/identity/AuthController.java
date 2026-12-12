@@ -31,7 +31,7 @@ public class AuthController {
 
     @PostMapping("/login")
     ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request) {
-        AuthService.Issued issued = auth.login(body.email(), body.password(), request.getRemoteAddr());
+        AuthService.Issued issued = auth.login(body.email(), body.password(), body.totp(), request.getRemoteAddr());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, issued.setCookie())
                 .body(Map.of("access_token", issued.accessToken(), "token_type", "Bearer", "expires_in", 900));
@@ -67,6 +67,38 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/2fa/setup")
+    Map<String, String> setupTotp(@AuthenticationPrincipal Jwt jwt) {
+        return auth.setupTotp(
+                UUID.fromString(jwt.getSubject()),
+                UUID.fromString(jwt.getClaimAsString("tid")),
+                meEmail(jwt));
+    }
+
+    @PostMapping("/2fa/enable")
+    Map<String, Object> enableTotp(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CodeRequest body, HttpServletRequest request) {
+        return Map.of("recovery_codes", auth.enableTotp(
+                UUID.fromString(jwt.getSubject()),
+                UUID.fromString(jwt.getClaimAsString("tid")),
+                body.code(),
+                request.getRemoteAddr()));
+    }
+
+    @PostMapping("/2fa/disable")
+    ResponseEntity<Void> disableTotp(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DisableTotpRequest body, HttpServletRequest request) {
+        auth.disableTotp(
+                UUID.fromString(jwt.getSubject()),
+                UUID.fromString(jwt.getClaimAsString("tid")),
+                body.password(),
+                body.code(),
+                request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    private String meEmail(Jwt jwt) {
+        return auth.me(UUID.fromString(jwt.getSubject()), UUID.fromString(jwt.getClaimAsString("tid"))).email();
+    }
+
     private static String readCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
@@ -80,9 +112,15 @@ public class AuthController {
         return null;
     }
 
-    public record LoginRequest(@Email @NotBlank String email, @NotBlank String password) {
+    public record LoginRequest(@Email @NotBlank String email, @NotBlank String password, String totp) {
     }
 
     public record PasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {
+    }
+
+    public record CodeRequest(@NotBlank String code) {
+    }
+
+    public record DisableTotpRequest(@NotBlank String password, @NotBlank String code) {
     }
 }

@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,7 @@ public class AuthService {
     private final AccessTokens accessTokens;
     private final AuditWriter audit;
     private final LoginRateLimiter rateLimiter;
+    private final TotpService totp;
     private final Clock clock;
     private final long refreshDays;
     private final List<String> allowedOrigins;
@@ -50,6 +52,7 @@ public class AuthService {
             AccessTokens accessTokens,
             AuditWriter audit,
             LoginRateLimiter rateLimiter,
+            TotpService totp,
             Clock clock,
             @Value("${tivnox.jwt.refresh-days}") long refreshDays,
             @Value("${tivnox.cors.allowed-origins}") String allowedOrigins) {
@@ -60,6 +63,7 @@ public class AuthService {
         this.accessTokens = accessTokens;
         this.audit = audit;
         this.rateLimiter = rateLimiter;
+        this.totp = totp;
         this.clock = clock;
         this.refreshDays = refreshDays;
         this.allowedOrigins = List.of(allowedOrigins.split(",")).stream().map(String::trim).toList();
@@ -69,7 +73,7 @@ public class AuthService {
         return accessTokens.decoder();
     }
 
-    public Issued login(String email, String password, String ip) {
+    public Issued login(String email, String password, String totpCode, String ip) {
         String normalized = email == null ? "" : email.trim().toLowerCase();
         rateLimiter.before(ip, normalized);
         UserRow user = findByEmail(normalized);
@@ -79,6 +83,16 @@ public class AuthService {
                 audit.record(user.tenantId(), "USER", user.id(), "LOGIN_FAILURE", "user", user.id(), ip);
             }
             throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+        }
+        if (totpEnabled(normalized)) {
+            if (totpCode == null || totpCode.isBlank()) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "TOTP_REQUIRED", "A second step is required.");
+            }
+            if (!consumeSecondFactor(user, totpCode)) {
+                rateLimiter.failure(ip, normalized);
+                audit.record(user.tenantId(), "USER", user.id(), "LOGIN_FAILURE", "user", user.id(), ip);
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+            }
         }
         rateLimiter.success(normalized);
         Issued issued = issue(user, null);
@@ -135,6 +149,75 @@ public class AuthService {
             tenantContext.clear();
         }
         audit.record(tenantId, "USER", userId, "PASSWORD_CHANGED", "user", userId, ip);
+    }
+
+    public Map<String, String> setupTotp(UUID userId, UUID tenantId, String email) {
+        String secret = totp.newSecret();
+        tenantContext.set(tenantId);
+        try {
+            transactions.executeWithoutResult(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                int updated = jdbc.update(
+                        "update users set totp_secret_enc = ? where id = ? and totp_enabled = false",
+                        totp.encrypt(secret), userId);
+                if (updated != 1) {
+                    throw new ApiException(HttpStatus.CONFLICT, "TOTP_ALREADY", "Two-factor is already on.");
+                }
+            });
+        } finally {
+            tenantContext.clear();
+        }
+        return Map.of("secret", secret, "otpauth_uri", totp.uri(email, secret));
+    }
+
+    public List<String> enableTotp(UUID userId, UUID tenantId, String code, String ip) {
+        tenantContext.set(tenantId);
+        List<String> codes;
+        try {
+            codes = transactions.execute(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                byte[] stored = jdbc.queryForObject(
+                        "select totp_secret_enc from users where id = ? and totp_enabled = false", byte[].class, userId);
+                if (stored == null || !totp.matches(totp.decrypt(stored), code)) {
+                    throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+                }
+                jdbc.update("update users set totp_enabled = true where id = ?", userId);
+                jdbc.update("delete from recovery_codes where user_id = ?", userId);
+                List<String> created = totp.newRecoveryCodes();
+                for (String recovery : created) {
+                    jdbc.update(
+                            "insert into recovery_codes (tenant_id, user_id, code_hash) values (?, ?, ?)",
+                            tenantId, userId, hash(recovery));
+                }
+                return created;
+            });
+        } finally {
+            tenantContext.clear();
+        }
+        audit.record(tenantId, "USER", userId, "TOTP_ENABLED", "user", userId, ip);
+        return codes;
+    }
+
+    public void disableTotp(UUID userId, UUID tenantId, String password, String code, String ip) {
+        tenantContext.set(tenantId);
+        try {
+            transactions.executeWithoutResult(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                String passwordHash = jdbc.queryForObject("select password_hash from users where id = ?", String.class, userId);
+                if (passwordHash == null || !passwords.encoder().matches(password, passwordHash)) {
+                    throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+                }
+                UserRow user = new UserRow(userId, tenantId, "", passwordHash, "OWNER", "ACTIVE");
+                if (!consumeSecondFactorInTransaction(user, code)) {
+                    throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+                }
+                jdbc.update("update users set totp_secret_enc = null, totp_enabled = false where id = ?", userId);
+                jdbc.update("delete from recovery_codes where user_id = ?", userId);
+            });
+        } finally {
+            tenantContext.clear();
+        }
+        audit.record(tenantId, "USER", userId, "TOTP_DISABLED", "user", userId, ip);
     }
 
     public Me me(UUID userId, UUID tenantId) {
@@ -232,6 +315,36 @@ public class AuthService {
         } finally {
             tenantContext.clear();
         }
+    }
+
+    private boolean totpEnabled(String email) {
+        Boolean enabled = jdbc.queryForObject(
+                "select totp_enabled from tivnox_lookup_user_by_email(?)", Boolean.class, email);
+        return Boolean.TRUE.equals(enabled);
+    }
+
+    private boolean consumeSecondFactor(UserRow user, String code) {
+        tenantContext.set(user.tenantId());
+        try {
+            Boolean ok = transactions.execute(status -> {
+                TenantGuc.apply(jdbc, user.tenantId());
+                return consumeSecondFactorInTransaction(user, code);
+            });
+            return Boolean.TRUE.equals(ok);
+        } finally {
+            tenantContext.clear();
+        }
+    }
+
+    private boolean consumeSecondFactorInTransaction(UserRow user, String code) {
+        byte[] stored = jdbc.queryForObject("select totp_secret_enc from users where id = ?", byte[].class, user.id());
+        if (stored != null && totp.matches(totp.decrypt(stored), code)) {
+            return true;
+        }
+        int used = jdbc.update(
+                "update recovery_codes set used_at = now() where user_id = ? and code_hash = ? and used_at is null",
+                user.id(), hash(code));
+        return used == 1;
     }
 
     private UserRow findByEmail(String email) {

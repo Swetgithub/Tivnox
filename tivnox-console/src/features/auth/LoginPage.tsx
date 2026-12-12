@@ -12,6 +12,7 @@ import { setAccessToken } from "../../lib/token";
 const schema = z.object({
   email: z.string().trim().min(3, t.required),
   password: z.string().min(1, t.required),
+  totp: z.string().optional(),
 });
 
 type LoginValues = z.infer<typeof schema>;
@@ -21,12 +22,13 @@ export function LoginPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const [error, setError] = useState("");
+  const [needsTotp, setNeedsTotp] = useState(false);
   const form = useForm<LoginValues>({
     defaultValues: { email: "", password: "" },
     resolver: zodResolver(schema),
   });
   const login = useMutation({
-    mutationFn: (values: LoginValues) => api.login(values.email, values.password),
+    mutationFn: (values: LoginValues) => api.login(values.email, values.password, values.totp),
     onSuccess: async () => {
       const me = await api.me();
       queryClient.setQueryData(["me"], me);
@@ -34,6 +36,11 @@ export function LoginPage() {
     },
     onError: (reason) => {
       setAccessToken(null);
+      if (reason instanceof ApiError && reason.code === "TOTP_REQUIRED") {
+        setNeedsTotp(true);
+        setError(t.totpStep);
+        return;
+      }
       if (reason instanceof ApiError && (reason.status === 429 || reason.code === "RATE_LIMITED")) {
         setError(t.rateLimited);
         return;
@@ -56,6 +63,12 @@ export function LoginPage() {
           <Label.Root htmlFor="password">{t.password}</Label.Root>
           <input id="password" type="password" autoComplete="current-password" {...form.register("password")} />
         </div>
+        {needsTotp ? (
+          <div className="field">
+            <Label.Root htmlFor="totp">{t.twoFactorCode}</Label.Root>
+            <input id="totp" inputMode="numeric" autoComplete="one-time-code" {...form.register("totp")} />
+          </div>
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
         <button className="btn w-full" type="submit" disabled={login.isPending}>
           {login.isPending ? t.signingIn : t.signIn}

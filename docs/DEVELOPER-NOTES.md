@@ -18,6 +18,8 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 `PasswordPolicy` rejects length under 12 and lines in `common-passwords.txt`. Argon2id is `Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8` (ADR 0003).
 
+`TotpService` (ADR 0008) encrypts the owner secret with AES-GCM before `users.totp_secret_enc`. `POST /api/v1/auth/2fa/setup` stores it with `totp_enabled` still false. `/2fa/enable` checks a 6-digit code, then inserts eight SHA-256 recovery hashes (V5). Login returns `TOTP_REQUIRED` when the password is right and the code is missing. A wrong code is `AUTH_FAILED`. Staff are forbidden by `SecurityConfig`.
+
 `OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`.
 
 ### Stations and devices
@@ -66,4 +68,4 @@ Debug APK built: `app-debug.apk` 6068875 bytes. Minified release APK built unsig
 
 ## Known gaps
 
-No automated accessibility scan. Audit has no server-side filters. 2FA routes are not in the OpenAPI file. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, and boot are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` variables are set.
+No automated accessibility scan. Audit has no server-side filters. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, and boot are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` variables are set. `pg_dump` was not on PATH, so backup was not run. The simulator load of 80 devices did not saturate this machine.

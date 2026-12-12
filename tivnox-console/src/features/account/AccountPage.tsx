@@ -57,7 +57,7 @@ export function AccountPage() {
       </form>
       <section className="panel rounded-2xl p-4">
         <h3>{t.twoFactorTitle}</h3>
-        <p className="muted mt-2 text-sm">{t.twoFactorUnavailable}</p>
+        {me.role === "OWNER" ? <TwoFactor /> : <p className="muted mt-2 text-sm">{t.twoFactorStaff}</p>}
       </section>
       {me.role === "OWNER" ? (
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); saveSettings.mutate(); }}>
@@ -84,6 +84,64 @@ export function AccountPage() {
           <button className="btn" type="submit" disabled={saveSettings.isPending || !settings.data}>{t.save}</button>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+function TwoFactor() {
+  const [secret, setSecret] = useState("");
+  const [uri, setUri] = useState("");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [recovery, setRecovery] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const setup = useMutation({
+    mutationFn: () => api.setupTotp(),
+    onSuccess: (body) => {
+      setSecret(body.secret);
+      setUri(body.otpauth_uri);
+      setError("");
+    },
+    onError: () => setError(t.genericError),
+  });
+  const enable = useMutation({
+    mutationFn: () => api.enableTotp(code),
+    onSuccess: (body) => {
+      setRecovery(body.recovery_codes);
+      setSecret("");
+      setError("");
+    },
+    onError: () => setError(t.genericError),
+  });
+  const disable = useMutation({
+    mutationFn: () => api.disableTotp(password, code),
+    onSuccess: () => {
+      setRecovery([]);
+      setError("");
+    },
+    onError: () => setError(t.genericError),
+  });
+  return (
+    <div className="mt-3 space-y-3">
+      <button className="btn" type="button" onClick={() => setup.mutate()} disabled={setup.isPending}>{t.twoFactorStart}</button>
+      {secret ? <p className="text-sm">{t.twoFactorSecret}<br />{secret}<br />{uri}</p> : null}
+      <div className="field">
+        <Label.Root htmlFor="totp-code">{t.twoFactorCode}</Label.Root>
+        <input id="totp-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value)} />
+      </div>
+      <button className="btn" type="button" onClick={() => enable.mutate()} disabled={code.length < 6 || enable.isPending}>{t.twoFactorEnable}</button>
+      {recovery.length > 0 ? (
+        <div>
+          <p>{t.twoFactorRecovery}</p>
+          <ul>{recovery.map((item) => <li key={item}>{item}</li>)}</ul>
+        </div>
+      ) : null}
+      <div className="field">
+        <Label.Root htmlFor="totp-password">{t.currentPassword}</Label.Root>
+        <input id="totp-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+      </div>
+      <button className="btn" type="button" onClick={() => disable.mutate()} disabled={disable.isPending || password.length < 12 || code.length < 6}>{t.twoFactorDisable}</button>
+      {error ? <p role="alert">{error}</p> : null}
     </div>
   );
 }
