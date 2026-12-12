@@ -8,6 +8,11 @@ tivnox:
     login-max-attempts: 5
     login-window-seconds: 600
     progressive-delay-ms: 0
+  pairing:
+    poll-min-interval-ms: 0
+    create-max-per-window: 100
+  realtime:
+    websocket: false
 logging:
   level:
     root: WARN

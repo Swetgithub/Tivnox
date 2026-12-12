@@ -11,20 +11,20 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 
 ## Phase 2 — Identity and tenancy
 
-- [ ] Operator-created tenant and first owner (A-01, FR-C15)
-- [ ] Login, refresh rotation, logout, password change (SEC-02, SEC-03, SEC-04, SEC-05, FR-C13)
-- [ ] Owner/staff authorization matrix (SEC-06, A-16, AT-14)
-- [ ] Login rate limit (SEC-10)
-- [ ] Audit writer for auth and staff changes (SEC-14)
-- [ ] Cross-tenant denial (SEC-08, FR-C15, AT-05)
+- [x] Operator-created tenant and first owner (A-01, FR-C15)
+- [x] Login, refresh rotation, logout, password change (SEC-02, SEC-03, SEC-04, SEC-05, FR-C13)
+- [x] Owner/staff authorization matrix for current endpoints (SEC-06, A-16, AT-14)
+- [x] Login rate limit (SEC-10)
+- [x] Audit writer for auth and staff changes (SEC-14)
+- [ ] Cross-tenant denial for session commands and live session events (SEC-08, FR-C15, AT-05). Station reads, writes, and presence events are tested.
 
 ## Phase 3 — Stations, pairing, device channel
 
-- [ ] Stations, unique names, archive (FR-C12, FR-C14)
-- [ ] Pairing, device tokens, unlink (FR-C10, FR-C11, SEC-09, SEC-20, AT-09, AT-12)
-- [ ] Device WebSocket, presence, console stream tenant scope (FR-C15, AT-05, §8, §9.4)
-- [ ] `contracts/` protocol schemas and OpenAPI (§5.4, §9.1)
-- [ ] Simulator can pair and stay online (§18 phase 3)
+- [x] Stations, unique names, archive (FR-C12, FR-C14). `NO_DEVICE` when nothing is linked.
+- [x] Pairing, device tokens, unlink (FR-C10, FR-C11, SEC-09, SEC-20, AT-09, AT-12)
+- [x] Device WebSocket, presence, console stream tenant scope (FR-C15, AT-05 station and presence half, §8, §9.4)
+- [x] `contracts/` protocol schemas and OpenAPI for implemented routes (§5.4, §9.1)
+- [ ] Simulator scenario flags from §14.1 (`drop-connection`, `slow-ack`, and the rest). Pair-and-hold is implemented. The executed proof is `Phase3ChannelTest`, because this machine has no Docker PostgreSQL for a standalone server.
 
 ## Phase 4 — Sessions and commands
 

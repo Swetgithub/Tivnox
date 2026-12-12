@@ -15,7 +15,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -41,9 +41,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers("/api/v1/device/pairing/**", "/ws/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/stations", "/api/v1/stations/*").hasAnyRole("OWNER", "STAFF")
+                        .requestMatchers("/api/v1/stations/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/audit/**", "/api/v1/settings/**").hasRole("OWNER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
+                        .bearerTokenResolver(request -> {
+                            String path = request.getRequestURI();
+                            if (path.startsWith("/ws/") || path.startsWith("/api/v1/device/pairing/")) {
+                                return null;
+                            }
+                            return new DefaultBearerTokenResolver().resolve(request);
+                        })
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint((request, response, exception) ->
                                 ApiExceptionHandler.write(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication is required.")))

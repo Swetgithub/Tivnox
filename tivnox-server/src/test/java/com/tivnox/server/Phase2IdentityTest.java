@@ -182,6 +182,99 @@ class Phase2IdentityTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void logoutRevokesTheFamilyAndPasswordChangeInvalidatesTheOldPassword() throws Exception {
+        String email = "owner-" + UUID.randomUUID() + "@e.test";
+        operator.createTenantAndOwner("Rotate", email, PASSWORD);
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String refresh = cookieValue(login.getResponse().getHeader("Set-Cookie"));
+        String access = json.readTree(login.getResponse().getContentAsString()).get("access_token").asText();
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer " + access)
+                        .header("Origin", "http://localhost:5173")
+                        .header("X-Tivnox-Request", "1")
+                        .cookie(new jakarta.servlet.http.Cookie("tivnox_refresh", refresh)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header("Origin", "http://localhost:5173")
+                        .header("X-Tivnox-Request", "1")
+                        .cookie(new jakarta.servlet.http.Cookie("tivnox_refresh", refresh)))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult again = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String access2 = json.readTree(again.getResponse().getContentAsString()).get("access_token").asText();
+        mockMvc.perform(post("/api/v1/auth/password")
+                        .header("Authorization", "Bearer " + access2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"correct-horse-2\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"correct-horse-2\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void ownerCanReadAndUpdateTenantSettingsAndStaffCannot() throws Exception {
+        String ownerEmail = "owner-" + UUID.randomUUID() + "@f.test";
+        String otherEmail = "owner-" + UUID.randomUUID() + "@g.test";
+        operator.createTenantAndOwner("Settings", ownerEmail, PASSWORD);
+        operator.createTenantAndOwner("Other", otherEmail, PASSWORD);
+        String ownerToken = tokenFor(ownerEmail);
+        String otherToken = tokenFor(otherEmail);
+
+        String defaults = mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(defaults).contains("\"final_warning_enabled\":true", "\"default_grace_minutes\":10");
+
+        MvcResult created = mockMvc.perform(post("/api/v1/staff")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"staff-" + UUID.randomUUID() + "@f.test\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String staffToken = tokenFor(json.readTree(created.getResponse().getContentAsString()).get("email").asText());
+        mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + staffToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/v1/settings")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"default_grace_minutes\":61}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch("/api/v1/settings")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"final_warning_enabled\":false,\"default_grace_minutes\":15,\"extra\":true}"))
+                .andExpect(status().isBadRequest());
+
+        String updated = mockMvc.perform(patch("/api/v1/settings")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"final_warning_enabled\":false,\"default_grace_minutes\":15}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(updated).contains("\"final_warning_enabled\":false", "\"default_grace_minutes\":15");
+
+        String otherView = mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(otherView).contains("\"final_warning_enabled\":true", "\"default_grace_minutes\":10");
+    }
+
     private String tokenFor(String email) throws Exception {
         MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

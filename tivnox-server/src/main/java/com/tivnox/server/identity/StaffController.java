@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.tivnox.server.audit.AuditWriter;
 import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
+import com.tivnox.server.shared.TenantGuc;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -52,7 +53,7 @@ public class StaffController {
         tenantContext.set(tenantId);
         try {
             List<Map<String, Object>> items = transactions.execute(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 return jdbc.queryForList(
                         """
                         select id, email, role, status from users
@@ -79,7 +80,7 @@ public class StaffController {
         UUID id;
         try {
             id = transactions.execute(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 Integer taken = jdbc.queryForObject("select count(*) from tivnox_lookup_user_by_email(?)", Integer.class, email);
                 if (taken != null && taken > 0) {
                     throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "That email is already in use.");
@@ -104,7 +105,7 @@ public class StaffController {
         tenantContext.set(tenantId);
         try {
             Integer updated = transactions.execute(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 if (body.status() != null && !body.status().equals("ACTIVE") && !body.status().equals("DISABLED")) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "The request is invalid.");
                 }

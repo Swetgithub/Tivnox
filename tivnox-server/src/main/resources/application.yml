@@ -37,6 +37,19 @@ tivnox:
     login-max-attempts: 5
     login-window-seconds: 600
     progressive-delay-ms: 200
+  pairing:
+    ttl-seconds: 600
+    wrong-attempts: 5
+    window-seconds: 600
+    create-max-per-window: 20
+    poll-min-interval-ms: 1000
+  presence:
+    offline-after-seconds: 75
+    sweep-ms: 15000
+  console:
+    ticket-seconds: 30
+  device:
+    ws-connect-max-per-minute: 30
   migration:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/tivnox}
     username: ${DB_MIGRATION_USER:tivnox_owner}

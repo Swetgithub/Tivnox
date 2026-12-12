@@ -29,3 +29,5 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-23 | `refresh_tokens` has `tenant_id` so Section 6.1 RLS applies. Section 6.3's column sketch omitted it. |
 | A-24 | Tenant settings `final_warning_enabled` and `default_grace_minutes` are columns on `tenants`. Section 6.3 has no settings table. |
 | A-25 | `started_by` in the station view is the acting user's email. Section 6.3 has no display-name column. |
+| A-26 | Station names are 1–80 characters, unique per tenant ignoring case, among stations that are not archived. The spec requires uniqueness and does not set a length. |
+| A-27 | Device tokens have no time-to-live in Sections 8 or 10. Unlink revokes them. A revoked device is rejected with HTTP 401. |

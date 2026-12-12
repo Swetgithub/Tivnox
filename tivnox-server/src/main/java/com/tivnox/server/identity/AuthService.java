@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.tivnox.server.audit.AuditWriter;
 import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
+import com.tivnox.server.shared.TenantGuc;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -126,7 +127,7 @@ public class AuthService {
             }
             String encoded = passwords.encoder().encode(newPassword);
             transactions.executeWithoutResult(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 jdbc.update("update users set password_hash = ? where id = ?", encoded, userId);
                 jdbc.update("update refresh_tokens set revoked_at = now() where user_id = ? and revoked_at is null", userId);
             });
@@ -171,7 +172,7 @@ public class AuthService {
         tenantContext.set(user.tenantId());
         try {
             transactions.executeWithoutResult(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", user.tenantId().toString());
+                TenantGuc.apply(jdbc, user.tenantId());
                 jdbc.update("update users set last_login_at = now() where id = ?", user.id());
                 jdbc.update(
                         """
@@ -191,7 +192,7 @@ public class AuthService {
         tenantContext.set(token.tenantId());
         try {
             transactions.executeWithoutResult(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", token.tenantId().toString());
+                TenantGuc.apply(jdbc, token.tenantId());
                 jdbc.update("update refresh_tokens set revoked_at = now(), replaced_by = ? where id = ?", replacedBy, token.id());
             });
         } finally {
@@ -203,7 +204,7 @@ public class AuthService {
         tenantContext.set(token.tenantId());
         try {
             transactions.executeWithoutResult(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", token.tenantId().toString());
+                TenantGuc.apply(jdbc, token.tenantId());
                 jdbc.update(
                         "update refresh_tokens set revoked_at = coalesce(revoked_at, now()) where family_id = ?",
                         token.familyId());
@@ -217,7 +218,7 @@ public class AuthService {
         tenantContext.set(tenantId);
         try {
             UserRow user = transactions.execute(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 return jdbc.queryForObject(
                         "select id, tenant_id, email, password_hash, role, status from users where id = ?",
                         (rs, row) -> new UserRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),

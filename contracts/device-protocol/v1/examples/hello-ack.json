@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "hello_ack",
+  "id": "6f1c9c2e-1b7a-4e2a-9c3d-333333333333",
+  "ts": "2026-12-12T00:00:01Z",
+  "payload": {
+    "server_time": "2026-12-12T00:00:01Z",
+    "heartbeat_interval_seconds": 30,
+    "session": null,
+    "state": "LOCKED"
+  }
+}

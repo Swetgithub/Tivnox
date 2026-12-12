@@ -19,7 +19,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.stereotype.Component;
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.OctetSequenceKey;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 
 @Component
 public class AccessTokens {
@@ -40,7 +42,8 @@ public class AccessTokens {
             throw new IllegalStateException("JWT_SIGNING_KEY must be at least 32 bytes");
         }
         SecretKey key = new SecretKeySpec(secret, "HmacSHA256");
-        this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(secret));
+        OctetSequenceKey jwk = new OctetSequenceKey.Builder(key).keyID(keyId).build();
+        this.encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
         this.decoder = NimbusJwtDecoder.withSecretKey(key).build();
         this.keyId = keyId;
         this.accessMinutes = accessMinutes;

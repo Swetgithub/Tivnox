@@ -1,0 +1,9 @@
+{
+  "name": "tivnox-simulator",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ws": "8.18.3"
+  },
+  "description": "Phase 3 slice: pair one fake device and keep the device WebSocket open. Scenario flags from spec 14.1 are Phase 4."
+}

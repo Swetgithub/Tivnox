@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tivnox.server.shared.TenantContext;
+import com.tivnox.server.shared.TenantGuc;
 
 @RestController
 @RequestMapping("/api/v1/audit")
@@ -36,7 +37,7 @@ public class AuditController {
         tenantContext.set(tenantId);
         try {
             List<Map<String, Object>> items = transactions.execute(status -> {
-                jdbc.update("select set_config('app.tenant_id', ?, true)", tenantId.toString());
+                TenantGuc.apply(jdbc, tenantId);
                 return jdbc.queryForList(
                         """
                         select id, actor_type, actor_id, action, target_type, target_id, created_at
