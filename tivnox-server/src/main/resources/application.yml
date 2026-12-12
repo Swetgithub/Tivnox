@@ -50,6 +50,12 @@ tivnox:
     ticket-seconds: 30
   device:
     ws-connect-max-per-minute: 30
+  session:
+    seconds-per-minute: 60
+    countdown-seconds: 3
+    expired-display-seconds: 10
+    start-expiry-seconds: 30
+    retry-after-seconds: 5
   migration:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/tivnox}
     username: ${DB_MIGRATION_USER:tivnox_owner}
@@ -58,3 +64,8 @@ tivnox:
     require-tls: false
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+db-scheduler:
+  polling-interval: 1s
+  delay-startup-until-context-ready: true
+  threads: 2
+  heartbeat-interval: 5m

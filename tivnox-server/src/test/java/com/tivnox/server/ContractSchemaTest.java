@@ -25,7 +25,10 @@ class ContractSchemaTest {
                 "/api/v1/stations/{id}/unlink",
                 "/api/v1/realtime/tickets",
                 "/ws/device",
-                "/ws/console")) {
+                "/ws/console",
+                "/api/v1/stations/{id}/sessions",
+                "/api/v1/stations/{id}/sessions/current/extend",
+                "/api/v1/stations/{id}/lock")) {
             assertThat(openapi).contains(path);
         }
     }
@@ -33,7 +36,9 @@ class ContractSchemaTest {
     @Test
     void deviceExamplesMatchTheEnvelope() throws Exception {
         JsonNode schema = json.readTree(CONTRACTS.resolve("device-protocol/v1/envelope.schema.json").toFile());
-        for (String name : List.of("hello.json", "hello-ack.json", "heartbeat.json", "unpair.json", "error.json")) {
+        for (String name : List.of(
+                "hello.json", "hello-ack.json", "heartbeat.json", "unpair.json", "error.json",
+                "session-start.json", "session-extend.json", "lock-now.json", "ack.json", "sync.json")) {
             JsonNode message = json.readTree(CONTRACTS.resolve("device-protocol/v1/examples").resolve(name).toFile());
             assertMatches(schema, message);
         }

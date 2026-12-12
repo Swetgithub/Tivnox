@@ -16,7 +16,7 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] Owner/staff authorization matrix for current endpoints (SEC-06, A-16, AT-14)
 - [x] Login rate limit (SEC-10)
 - [x] Audit writer for auth and staff changes (SEC-14)
-- [ ] Cross-tenant denial for session commands and live session events (SEC-08, FR-C15, AT-05). Station reads, writes, and presence events are tested.
+- [x] Cross-tenant denial for session commands and live session events (SEC-08, FR-C15, AT-05). Station reads, writes, presence, session commands, and session events are tested.
 
 ## Phase 3 — Stations, pairing, device channel
 
@@ -24,14 +24,14 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] Pairing, device tokens, unlink (FR-C10, FR-C11, SEC-09, SEC-20, AT-09, AT-12)
 - [x] Device WebSocket, presence, console stream tenant scope (FR-C15, AT-05 station and presence half, §8, §9.4)
 - [x] `contracts/` protocol schemas and OpenAPI for implemented routes (§5.4, §9.1)
-- [ ] Simulator scenario flags from §14.1 (`drop-connection`, `slow-ack`, and the rest). Pair-and-hold is implemented. The executed proof is `Phase3ChannelTest`, because this machine has no Docker PostgreSQL for a standalone server.
+- [x] Simulator scenario flags from §14.1. `tivnox-simulator/simulator.ts` runs `normal`, `drop-connection`, `slow-ack`, `reject-command`, `never-ack`, `reboot`, `clock-jump`, and `revoked-token`. `Phase4SessionTest` executed all eight against the test server.
 
 ## Phase 4 — Sessions and commands
 
-- [ ] Pure `SessionStateMachine`, deadlines, start, extend, lock (FR-C01–FR-C08, FR-C02, FR-C07)
-- [ ] Command log, idempotency, ack, retry, expiry, db-scheduler (§7.7, §8.4, §11.3)
-- [ ] Simulator scenarios (A-18, §14.1)
-- [ ] AT-01, AT-02, AT-06, AT-07, AT-08, AT-10, AT-11, AT-15
+- [x] Pure `SessionStateMachine`, deadlines, start, extend, lock (FR-C01–FR-C03, FR-C07). TV screens for FR-C04–FR-C06 and FR-C08 stay in Phase 5.
+- [x] Command log, idempotency, ack, retry, expiry, db-scheduler (§7.7, §8.4, §11.3 session and command jobs)
+- [x] Simulator scenarios (A-18, §14.1)
+- [x] AT-01, AT-02, AT-06, AT-07, AT-08, AT-10, AT-11, AT-15 with the simulator and server tests. See `docs/phase-4-report.md` for what was not a real TV or a killed JVM.
 
 ## Later
 

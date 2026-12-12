@@ -16,8 +16,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.tivnox.server.audit.AuditWriter;
+import com.tivnox.server.command.CommandService;
+import com.tivnox.server.command.CommandService.OpenCommand;
 import com.tivnox.server.device.DeviceService;
 import com.tivnox.server.device.DeviceService.SeenDevice;
+import com.tivnox.server.session.SessionService;
+import com.tivnox.server.session.SessionService.OpenSession;
+import com.tivnox.server.session.StationViews;
 import com.tivnox.server.shared.AfterCommit;
 import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
@@ -27,13 +32,15 @@ import com.tivnox.server.station.infra.StationStore;
 import com.tivnox.server.station.infra.StationStore.StationRow;
 
 @Service
-public class StationService {
+public class StationService implements StationViews {
 
     private final StationStore store;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final TenantContext tenantContext;
     private final DeviceService devices;
+    private final SessionService sessions;
+    private final CommandService commands;
     private final AuditWriter audit;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -45,6 +52,8 @@ public class StationService {
             TransactionTemplate transactions,
             TenantContext tenantContext,
             DeviceService devices,
+            SessionService sessions,
+            CommandService commands,
             AuditWriter audit,
             ApplicationEventPublisher events,
             Clock clock,
@@ -54,6 +63,8 @@ public class StationService {
         this.transactions = transactions;
         this.tenantContext = tenantContext;
         this.devices = devices;
+        this.sessions = sessions;
+        this.commands = commands;
         this.audit = audit;
         this.events = events;
         this.clock = clock;
@@ -173,12 +184,20 @@ public class StationService {
 
     private Map<String, Object> view(UUID tenantId, StationRow row) {
         SeenDevice device = devices.activeDevice(tenantId, row.id()).orElse(null);
+        OpenSession open = sessions.openWithin(row.id()).orElse(null);
+        OpenCommand pending = commands.openWithin(row.id()).orElse(null);
         Instant now = clock.instant();
         String viewState = "NO_DEVICE";
         boolean online = false;
         if (device != null) {
             online = device.lastSeenAt() != null && device.lastSeenAt().isAfter(now.minusSeconds(offlineAfterSeconds));
-            viewState = online ? "LOCKED" : "OFFLINE";
+            if (!online) {
+                viewState = "OFFLINE";
+            } else if (open == null) {
+                viewState = "LOCKED";
+            } else {
+                viewState = open.state();
+            }
         }
         LinkedHashMap<String, Object> body = new LinkedHashMap<>();
         body.put("id", row.id());
@@ -196,8 +215,16 @@ public class StationService {
             deviceBody.put("app_version", device.appVersion());
             body.put("device", deviceBody);
         }
-        body.put("session", null);
-        body.put("pending_command", null);
+        body.put("session", open == null ? null : open.asMap());
+        if (pending == null) {
+            body.put("pending_command", null);
+        } else {
+            LinkedHashMap<String, Object> command = new LinkedHashMap<>();
+            command.put("id", pending.id());
+            command.put("type", pending.type());
+            command.put("status", pending.status());
+            body.put("pending_command", command);
+        }
         body.put("server_time", now.toString());
         return body;
     }

@@ -35,10 +35,31 @@ public class DeviceSockets {
             return;
         }
         try {
-            session.sendMessage(new TextMessage(json));
-            session.close(CloseStatus.NORMAL);
+            synchronized (session) {
+                session.sendMessage(new TextMessage(json));
+                session.close(CloseStatus.NORMAL);
+            }
         } catch (IOException ignored) {
             sessions.remove(deviceId, session);
+        }
+    }
+
+    public boolean deliver(UUID deviceId, String json) {
+        WebSocketSession session = sessions.get(deviceId);
+        if (session == null || !session.isOpen() || json.length() > 16 * 1024) {
+            return false;
+        }
+        try {
+            synchronized (session) {
+                if (!session.isOpen()) {
+                    return false;
+                }
+                session.sendMessage(new TextMessage(json));
+            }
+            return true;
+        } catch (IOException ignored) {
+            sessions.remove(deviceId, session);
+            return false;
         }
     }
 }

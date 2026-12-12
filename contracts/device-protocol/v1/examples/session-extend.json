@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "cmd",
+  "id": "6f1c9c2e-3b2a-4d1e-9f0a-333333333333",
+  "ts": "2026-12-10T12:30:00Z",
+  "payload": {
+    "cmd": "SESSION_EXTEND",
+    "session_id": "6f1c9c2e-3b2a-4d1e-9f0a-222222222222",
+    "paid_end_at": "2026-12-10T13:15:03Z",
+    "lock_at": "2026-12-10T13:25:03Z"
+  }
+}

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Tivnox Server API
   version: 0.1.0
-  description: Implemented routes for identity and Phase 3 stations, pairing, and live channels. Protocol version v1.
+  description: Implemented routes through Phase 4 sessions and commands. Protocol version v1.
 paths:
   /api/v1/auth/login:
     post:
@@ -153,6 +153,62 @@ paths:
       summary: Revoke the device token and send UNPAIR if connected
       responses:
         "204": { description: Unlinked }
+  /api/v1/stations/{id}/sessions:
+    post:
+      summary: Start a session. Returns 202 with command_id and the station view.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paid_minutes, grace_minutes]
+              properties:
+                paid_minutes: { type: integer, minimum: 1, maximum: 720 }
+                grace_minutes: { type: integer, minimum: 0, maximum: 60 }
+      responses:
+        "202": { description: command_id and station view. The final result arrives on the console stream. }
+        "409": { description: SESSION_ACTIVE }
+    get:
+      summary: Session history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Page of sessions }
+  /api/v1/stations/{id}/sessions/current/extend:
+    post:
+      summary: Extend the active session
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: command_id and station view }
+        "409": { description: NO_SESSION or INVALID_STATE }
+  /api/v1/stations/{id}/lock:
+    post:
+      summary: Lock now
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: command_id and station view }
   /api/v1/realtime/tickets:
     post:
       summary: Single-use console WebSocket ticket

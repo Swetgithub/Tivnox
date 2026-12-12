@@ -5,5 +5,8 @@
   "dependencies": {
     "ws": "8.18.3"
   },
-  "description": "Phase 3 slice: pair one fake device and keep the device WebSocket open. Scenario flags from spec 14.1 are Phase 4."
+  "description": "Device simulator for the Section 14.1 scenarios.",
+  "scripts": {
+    "simulate": "node --experimental-strip-types simulator.ts --scenario normal"
+  }
 }

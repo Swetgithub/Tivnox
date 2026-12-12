@@ -21,10 +21,13 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tivnox.server.command.CommandService;
 import com.tivnox.server.device.DeviceService;
 import com.tivnox.server.device.DeviceService.AuthenticatedDevice;
 import com.tivnox.server.realtime.DeviceSockets;
 import com.tivnox.server.realtime.PresenceSweeper;
+import com.tivnox.server.session.SessionService;
+import com.tivnox.server.session.SessionService.Snapshot;
 import com.tivnox.server.shared.ApiException;
 
 @Component
@@ -35,12 +38,17 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
     private final DeviceService devices;
     private final DeviceSockets sockets;
     private final PresenceSweeper presence;
+    private final SessionService sessions;
+    private final CommandService commands;
     private final ObjectMapper json;
 
-    public DeviceSocketHandler(DeviceService devices, DeviceSockets sockets, PresenceSweeper presence, ObjectMapper json) {
+    public DeviceSocketHandler(DeviceService devices, DeviceSockets sockets, PresenceSweeper presence, SessionService sessions,
+            CommandService commands, ObjectMapper json) {
         this.devices = devices;
         this.sockets = sockets;
         this.presence = presence;
+        this.sessions = sessions;
+        this.commands = commands;
         this.json = json;
     }
 
@@ -125,15 +133,54 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
             }
             presence.markOnline(stationId);
             presence.publishView(tenantId, stationId);
+            Snapshot snapshot = sessions.snapshot(tenantId, stationId);
             LinkedHashMap<String, Object> ack = new LinkedHashMap<>();
             ack.put("server_time", devices.now().toString());
             ack.put("heartbeat_interval_seconds", 30);
-            ack.put("session", null);
-            ack.put("state", "LOCKED");
+            ack.put("session", snapshot.session());
+            ack.put("state", snapshot.state());
             send(session, "hello_ack", ack);
+            String reported = payload.path("state").asText("");
+            if (!reported.isBlank() && !reported.equals(snapshot.state())) {
+                commands.issueSync(tenantId, stationId, snapshot.state(), snapshot.session());
+            }
+            if (!reported.isBlank()) {
+                sessions.reportDeviceState(tenantId, stationId, reported);
+            }
+            commands.resendOpen(tenantId, stationId);
             return;
         }
-        if ("heartbeat".equals(type) || "state".equals(type) || "ack".equals(type) || "event".equals(type)) {
+        if ("ack".equals(type)) {
+            String ref = node.path("payload").path("ref").asText("");
+            String result = node.path("payload").path("result").asText("");
+            UUID commandId;
+            try {
+                commandId = UUID.fromString(ref);
+            } catch (IllegalArgumentException exception) {
+                send(session, "error", Map.of("code", "PROTOCOL"));
+                return;
+            }
+            if (!"APPLIED".equals(result) && !"REJECTED".equals(result)) {
+                send(session, "error", Map.of("code", "PROTOCOL"));
+                return;
+            }
+            String reason = node.path("payload").path("reason").asText("");
+            commands.acknowledge(tenantId, commandId, result, reason);
+            presence.markOnline(stationId);
+            return;
+        }
+        if ("state".equals(type)) {
+            String reported = node.path("payload").path("state").asText("");
+            if (!reported.equals("LOCKED") && !reported.equals("STARTING") && !reported.equals("RUNNING")
+                    && !reported.equals("GRACE") && !reported.equals("EXPIRED")) {
+                send(session, "error", Map.of("code", "PROTOCOL"));
+                return;
+            }
+            sessions.reportDeviceState(tenantId, stationId, reported);
+            presence.markOnline(stationId);
+            return;
+        }
+        if ("heartbeat".equals(type) || "event".equals(type)) {
             presence.markOnline(stationId);
             return;
         }
