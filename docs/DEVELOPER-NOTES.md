@@ -68,4 +68,4 @@ Debug APK built: `app-debug.apk` 6068875 bytes. Minified release APK built unsig
 
 ## Known gaps
 
-No automated accessibility scan. Audit has no server-side filters. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, and boot are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` variables are set. `pg_dump` was not on PATH, so backup was not run. The simulator load of 80 devices did not saturate this machine.
+No automated accessibility scan. Audit has no server-side filters. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, and boot are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` variables are set. `pg_dump` was not on PATH, so backup was not run. The simulator load of 80 devices did not saturate this machine. The server image was not built: Docker is not installed. `tivnox-server/Dockerfile` is multi-stage, runs as uid 10001, and health-checks HTTP on localhost, so `require-tls` must stay off inside the container when TLS ends at the host.

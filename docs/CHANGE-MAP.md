@@ -52,4 +52,4 @@ Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASS
 
 Dev profile sets `tivnox.session.seconds-per-minute` to 1. Production stays 60.
 
-Console: `VITE_API_BASE` optional. Empty means same-origin `/api` through the Vite proxy to `127.0.0.1:8080`. The browser origin must be `http://localhost:5173` so the refresh cookie and CSRF origin check match.
+Console: `VITE_API_BASE` optional. Empty means same-origin `/api` through the Vite proxy to `127.0.0.1:8080`. The browser origin must be `http://localhost:5173` so the refresh cookie and CSRF origin check match. A hosted Console sets `VITE_API_BASE` to the server origin and that origin must be the CORS allowlist. Pilot notes are `docs/runbook.md`. Workflows were not executed.

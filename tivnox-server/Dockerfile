@@ -1,3 +1,6 @@
+# Build from tivnox-server/: docker build -t tivnox-server .
+# TLS ends at the host. Do not set tivnox.security.require-tls inside this
+# container: the health check calls HTTP on localhost and would fail.
 # TODO(VERIFY): pin a digest for eclipse-temurin:21-jre before publishing an image.
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src

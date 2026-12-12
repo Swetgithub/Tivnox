@@ -1,0 +1,32 @@
+name: console
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tivnox-console/package-lock.json
+      - name: Install
+        working-directory: tivnox-console
+        run: npm ci
+      - name: Typecheck, lint, unit tests, build
+        working-directory: tivnox-console
+        run: |
+          npx tsc --noEmit
+          npm run lint
+          npm test
+          npm run build
+      - name: Gzip budget
+        working-directory: tivnox-console
+        run: |
+          node --input-type=module -e "import {gzipSync} from 'node:zlib'; import {readdirSync, readFileSync} from 'node:fs'; const file = readdirSync('dist/assets').find(name => name.startsWith('index-') && name.endsWith('.js')); const size = gzipSync(readFileSync('dist/assets/' + file)).length; if (size > 200 * 1024) { console.error(size); process.exit(1); } console.log(size);"
+
+# Playwright is not in this workflow. playwright.config.ts starts the server with gradlew.bat and a D: Gradle home, which is this Windows machine, not ubuntu-latest.

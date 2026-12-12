@@ -1,0 +1,33 @@
+name: security
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Console audit
+        working-directory: tivnox-console
+        run: npm ci && npm audit --audit-level=high
+      - name: Simulator audit
+        working-directory: tivnox-simulator
+        run: npm ci && npm audit --audit-level=high
+
+# Not executed on 2026-12-12. A high npm audit finding fails the job. Gitleaks uses the workflow token only.
