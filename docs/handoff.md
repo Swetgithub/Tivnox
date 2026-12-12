@@ -1,13 +1,10 @@
-# Handoff (2026-12-12, after Console)
+# Handoff (2026-12-12, after Display)
 
-- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining` (created from `feature/phase-2`). Do not reset, clean, or push.
-- Phase 6 Console is in `tivnox-console/`. Report: `docs/phase-6-report.md`.
-- Server baseline and the re-run after the embedded-Postgres hook: `gradlew test` 25 passed, 0 failed. Embedded PostgreSQL. No Docker.
-- Playwright happy path: 1 passed (login, pair by code, start, extend, lock) against dev profile with `TIVNOX_POSTGRES_EMBEDDED=true` and `tivnox-simulator` `--scenario hold`.
-- Vitest: 6 passed. `tsc --noEmit` and eslint exit 0. Main JS gzip about 181 KB.
-- Data access stays JDBC. Do not edit V1–V4. Device tokens are not JWTs.
-- Dev and test set `tivnox.session.seconds-per-minute` to 1.
-- Not started: Display (Phase 5), Phase 7, Phase 8. 2FA routes are not implemented. Pairing-expiry job, refresh-token cleanup, and presence-on-db-scheduler are still open.
-- Node on this machine is 22.14.0. TypeScript is pinned to 6.0.3 and jsdom to 27.4.0 because newer peers need a newer Node (ADR 0006).
-- npm cache `D:\npm-cache`. Playwright browsers `D:\playwright-browsers`. `GRADLE_USER_HOME=D:\gradle`.
-- Next: Phase 5 Display, `tivnox-display/`, package `com.tivnox.control`, classic Views, pure JVM module for `SessionEngine` and `ClockSync`. Do not install Android SDK components. Do not claim a real TV works.
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- Phase 6 Console is committed. Phase 5 Display is in `tivnox-display/` (this commit). Report: `docs/phase-5-report.md`.
+- Engine: `SessionEngineTest` 15 passed, `ProtocolContractTest` 1 passed. Debug APK 6068875 bytes. Unsigned minified release APK 505653 bytes. No keystore.
+- SDK used, not downloaded: `C:\Users\Admin\AppData\Local\Android\Sdk`. AGP 8.13.2, OkHttp 4.12.0, Kotlin 2.5.0 (ADR 0007).
+- Not verified: any tablet or TV. `docs/tv-compatibility.md` is all PENDING. `DeviceConnection` base URL is `https://localhost`.
+- Not started: Phase 7 (TOTP, security review, load test, kiosk guide, signing docs, backup script) and Phase 8 (workflows, deploy files, runbook). Do not deploy.
+- Still open from earlier phases: pairing-expiry job, refresh-token cleanup, presence-on-db-scheduler. Do not edit V1–V4.
+- Next: Phase 7. Choose a TOTP library in an ADR. Do not generate a keystore.

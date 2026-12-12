@@ -1,6 +1,6 @@
 # Developer notes
 
-Verified by reading the code on `feature/remaining` unless a line says unverified. Display is not built yet.
+Verified by reading the code on `feature/remaining` unless a line says unverified.
 
 ## Server
 
@@ -56,8 +56,14 @@ Common failures: refresh 403 `CSRF` means the page origin is not `http://localho
 
 ## Display
 
-Not built. Phase 5 is next. Do not claim TV behaviour.
+Package `com.tivnox.control`. Two Gradle modules. `tivnox-display/engine` is plain Kotlin/JVM (ADR 0007). `tivnox-display/app` is classic Views. AGP 8.13.2, compileSdk 36, minSdk 28, OkHttp 4.12.0. The installed SDK is `C:\Users\Admin\AppData\Local\Android\Sdk` (platforms android-36 and android-37.0, build-tools 35.0.0 and 36.0.0). No SDK component was downloaded.
+
+Engine: `SessionEngine` (apply, tick, boot, syncFromServer, countdownLabel), `ClockSync`, `Envelope`, `Deadlines`. Tests: `SessionEngineTest` 15, `ProtocolContractTest` 1, both passed on 2026-12-12. Deadlines stay absolute. A repeated command id returns APPLIED and does not change state. Boot locks when the wall clock is before `lastServerTime` or when there is no snapshot.
+
+App, unverified on a device: `KeystoreTokenStore` (AES-GCM, alias `tivnox-device-token`), `FileStateStore` (`filesDir/session.txt`), `DeviceIdentity` (installation id and device id, not the token), `DeviceConnection` (pair, poll, WebSocket, heartbeat every 20s, backoff 1s doubling to 60s plus jitter, ack), `WindowOverlayController`, `AndroidAudioController`, `DeviceOwnerKiosk`, `BootReceiver`, `DisplayService`, `MainActivity`. Overlay, audio, and kiosk are interfaces. `DeviceOwnerKiosk.enterLockTask` returns false from the service because the context is not an Activity. Network security config blocks cleartext. Base URL in `DeviceConnection` is `https://localhost` until a real host is configured.
+
+Debug APK built: `app-debug.apk` 6068875 bytes. Minified release APK built unsigned: `app-release-unsigned.apk` 505653 bytes. Nothing here was installed on a tablet or TV.
 
 ## Known gaps
 
-No automated accessibility scan. Audit has no server-side filters. 2FA routes are not in the OpenAPI file. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified.
+No automated accessibility scan. Audit has no server-side filters. 2FA routes are not in the OpenAPI file. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, and boot are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` variables are set.

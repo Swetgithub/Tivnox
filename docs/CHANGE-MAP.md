@@ -1,19 +1,19 @@
 # Change map
 
-Verified against the code on `feature/remaining`. Display is not in the tree yet.
+Verified against the code on `feature/remaining`.
 
 | I want to change | Files | Tests | What can break |
 |---|---|---|---|
 | A station field on the wire | `StationService.view`, `contracts/openapi/tivnox-v1.yaml` `StationView`, `tivnox-console/src/lib/types.ts` | `gradlew test`, `npm test` in `tivnox-console` | Master grid, detail timers, live `station.updated` |
 | A REST path or body | The controller, `contracts/openapi/tivnox-v1.yaml`, `tivnox-console/src/lib/api.ts` | Server test for that phase, Playwright if the screen uses it | Console calls and CSRF (`X-Tivnox-Request` on refresh and logout) |
 | A command type | `SessionService`, `CommandService`, device payload maps, simulator `Engine.apply` | `Phase4SessionTest`, `SessionStateMachineTest` | Ack, retry, console pending state |
-| A protocol message | `contracts/device-protocol/v1/`, `DeviceSocketHandler`, `tivnox-simulator/simulator.ts` | `ContractSchemaTest`, `Phase4SessionTest` | Pairing, hello, ack. Unknown fields are rejected |
+| A protocol message | `contracts/device-protocol/v1/`, `DeviceSocketHandler`, `tivnox-simulator/simulator.ts`, `tivnox-display/engine` `Protocol.kt`, `DeviceConnection` | `ContractSchemaTest`, `ProtocolContractTest`, `Phase4SessionTest` | Pairing, hello, ack. Unknown fields are rejected |
 | Default paid or grace time | `SessionLimits`, tenant `default_grace_minutes`, Console presets in `StationDetail.tsx` | `SessionStateMachineTest`, settings tests in `Phase2IdentityTest` | Start and extend ranges (1–720 paid, 0–60 grace) |
 | A user-facing Console string | `tivnox-console/src/lib/strings.ts` only | `npm test` | Every screen. Do not hard-code a new sentence in a component |
 | A role permission | `SecurityConfig` matchers, then the Console `me.role` checks | `Phase2IdentityTest` | Staff must not pair, rename, unlink, or open staff/audit/settings |
 | A migration | New `V5__….sql` only. Do not edit V1–V4 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
-| TV screen text | Not built yet (Phase 5) | — | — |
+| TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |
 | Refresh cookie | `AuthService.cookie` name `tivnox_refresh`, path `/api/v1/auth` | `Phase2IdentityTest`, `src/test/token.test.ts` | Login on `http://localhost:5173` only. CORS default is that origin |
@@ -37,6 +37,12 @@ Set `npm_config_cache=D:\npm-cache` and `PLAYWRIGHT_BROWSERS_PATH=D:\playwright-
 Simulator, from `tivnox-simulator`, needs `TIVNOX_EMAIL`, `TIVNOX_PASSWORD`, and a running server, except `--scenario hold` which only prints `CODE` and waits:
 
 `node --experimental-strip-types simulator.ts --scenario hold`
+
+Display, from `tivnox-display`, `GRADLE_USER_HOME=D:\gradle`, `ANDROID_HOME` pointing at the installed SDK (`C:\Users\Admin\AppData\Local\Android\Sdk` on this machine):
+
+`.\gradlew.bat :engine:test` · `.\gradlew.bat :app:assembleDebug` · `.\gradlew.bat :app:assembleRelease`
+
+Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `TIVNOX_RELEASE_KEY_ALIAS`, `TIVNOX_RELEASE_KEY_PASSWORD`. Without them the release APK is unsigned. Do not commit a keystore. `local.properties` is local only.
 
 ## Config
 
