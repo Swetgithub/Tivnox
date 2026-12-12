@@ -1,0 +1,63 @@
+# Developer notes
+
+Verified by reading the code on `feature/remaining` unless a line says unverified. Display is not built yet.
+
+## Server
+
+JDBC only. `TenancyDataConfig` opens the app pool as `tivnox_app` and a second pool for Flyway. `RlsTransactionManager.prepareTransactionalConnection` runs `set_config('app.tenant_id', …, true)` on every transaction. Empty tenant becomes the nil UUID. Do not add a query path that skips this.
+
+Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `device`, `session`, `command`, `realtime`, `audit`. Spring Modulith is checked in `Phase1FoundationTest.modulithBoundariesHold`.
+
+### Identity
+
+`AuthService.login` looks up the user with `tivnox_lookup_user_by_email` (security definer, before a tenant is known). Failures return `AUTH_FAILED` with the same text whether the email exists. `issue` stores only the SHA-256 of the refresh token. Reuse of a revoked token revokes the family. `requireBrowser` on refresh and logout demands header `X-Tivnox-Request: 1` and an `Origin` in `tivnox.cors.allowed-origins`.
+
+`AuthController` returns `access_token`, `token_type`, `expires_in`. Cookie name `tivnox_refresh`, HttpOnly, Secure, SameSite=Strict, path `/api/v1/auth`.
+
+`Me` JSON is Jackson's record names: `id`, `email`, `role`, `tenantName`, `serverTime`.
+
+`PasswordPolicy` rejects length under 12 and lines in `common-passwords.txt`. Argon2id is `Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8` (ADR 0003).
+
+`OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`.
+
+### Stations and devices
+
+`StationService.view` builds the console object. `view_state` is `NO_DEVICE` without a device, `OFFLINE` when `last_seen_at` is older than `offline-after-seconds`, otherwise the open session state or `LOCKED`. `control_level` is `FULL` only when the capability JSON contains the characters `"local_timer"`.
+
+`DeviceService.pair` accepts `{code, name}` or `{code, station_id}`, never both. Wrong, expired, and used codes share `PAIRING_FAILED`. Device tokens are hashed. The raw token is returned once on the pairing poll.
+
+`DeviceSocketHandler` accepts `hello`, `ack`, `state`, `heartbeat`, `event`. Anything else is `PROTOCOL`. User JWTs cannot open `/ws/device` because the handshake reads only the device token.
+
+### Sessions and commands
+
+`SessionStateMachine` is pure and takes a `Clock`. `Deadlines.compute` anchors `start_at`, `paid_end_at`, and `lock_at`. `seconds-per-minute` is 60 in production and 1 in dev and test. Start returns 202 `{command_id, station}`. The console must wait for `command.result` (`APPLIED`, `REJECTED`, `EXPIRED`).
+
+`CommandService.acknowledge` publishes `CommandResolved`. `ConsoleEvents` writes `{v, type: command.result, command_id, result, reason?}`. `PresenceSweeper.publishView` writes `{v, type: station.updated, station}`. `server.hello` is sent on connect with an empty payload. `station.removed` is not emitted.
+
+db-scheduler runs `session-mirror` and the command sweep (ADR 0005). Presence is still a Spring schedule. Pairing-request expiry and refresh-token cleanup are not db-scheduler jobs.
+
+### Debug
+
+Logs are one JSON line with `correlationId`. Login and device tests in `Phase2IdentityTest`, `Phase3ChannelTest`, `Phase4SessionTest`. Useful SQL as the migration role: `select id, name, archived from stations` and `select id, state, paid_end_at, lock_at from sessions where ended_at is null`. The app role sees only the tenant in `app.tenant_id`.
+
+Simulator scenarios: `normal`, `drop-connection`, `slow-ack`, `reject-command`, `never-ack`, `reboot`, `clock-jump`, `revoked-token`, and `hold` (prints `CODE`, waits, acks).
+
+## Console
+
+`tivnox-console/src/lib/token.ts` holds the access token in a variable. `src/test/no-web-storage.test.ts` fails if any source file names `localStorage` or `sessionStorage`.
+
+`api.ts` sends `credentials: "include"` and `X-Tivnox-Request: 1`. A 401 refreshes once and retries once. `ws.ts` takes a single-use ticket, and on reconnect the shell invalidates `["stations"]`.
+
+Screens: `LoginPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`. Router in `src/app/router.tsx`. Owner-only: add station, rename, unlink, staff, audit, settings. Staff can start, extend, and lock.
+
+Invariants: do not treat HTTP 202 as success. Do not let the console pick a deadline. Do not send `name` and `station_id` together. Grace default is settings `default_grace_minutes` or 10.
+
+Common failures: refresh 403 `CSRF` means the page origin is not `http://localhost:5173`. A missing cookie on `http://127.0.0.1` is the Secure cookie. `PAIRING_FAILED` is the same text for a bad code. Start stays disabled while the socket is down or a command is pending.
+
+## Display
+
+Not built. Phase 5 is next. Do not claim TV behaviour.
+
+## Known gaps
+
+No automated accessibility scan. Audit has no server-side filters. 2FA routes are not in the OpenAPI file. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified.

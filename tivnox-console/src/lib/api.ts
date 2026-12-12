@@ -1,0 +1,213 @@
+import { t } from "./strings";
+import { getAccessToken, setAccessToken } from "./token";
+import type {
+  AcceptedCommand,
+  AuditRow,
+  HistoryItem,
+  Me,
+  Page,
+  Problem,
+  Settings,
+  StaffMember,
+  StationView,
+  TokenResponse,
+} from "./types";
+
+const base = import.meta.env.VITE_API_BASE ?? "";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, detail: string) {
+    super(detail);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Options = {
+  method?: string;
+  body?: unknown;
+  idempotencyKey?: string;
+  auth?: boolean;
+};
+
+let refreshTimer = 0;
+
+export function armRefresh(expiresInSeconds: number): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  window.clearTimeout(refreshTimer);
+  const delay = Math.max(30, expiresInSeconds - 60) * 1000;
+  refreshTimer = window.setTimeout(() => {
+    void refresh().catch(() => setAccessToken(null));
+  }, delay);
+}
+
+export async function refresh(): Promise<TokenResponse> {
+  const response = await fetch(`${base}/api/v1/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-Tivnox-Request": "1" },
+  });
+  if (!response.ok) {
+    setAccessToken(null);
+    throw await problem(response);
+  }
+  const body = (await response.json()) as TokenResponse;
+  setAccessToken(body.access_token);
+  armRefresh(body.expires_in);
+  return body;
+}
+
+async function send(path: string, options: Options, retry: boolean): Promise<Response> {
+  const headers = new Headers();
+  headers.set("X-Tivnox-Request", "1");
+  if (options.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (options.idempotencyKey) {
+    headers.set("Idempotency-Key", options.idempotencyKey);
+  }
+  if (options.auth !== false) {
+    const token = getAccessToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
+  const response = await fetch(`${base}${path}`, {
+    method: options.method ?? "GET",
+    credentials: "include",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  if (response.status === 401 && retry && options.auth !== false && !path.endsWith("/auth/login")) {
+    await refresh();
+    return send(path, options, false);
+  }
+  return response;
+}
+
+async function problem(response: Response): Promise<ApiError> {
+  let body: Problem = {};
+  try {
+    body = (await response.json()) as Problem;
+  } catch {
+    body = {};
+  }
+  return new ApiError(response.status, body.code ?? "UNKNOWN", body.detail ?? "");
+}
+
+async function ok<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw await problem(response);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export const api = {
+  login(email: string, password: string) {
+    return send("/api/v1/auth/login", { method: "POST", auth: false, body: { email, password } }, false).then((response) =>
+      ok<TokenResponse>(response).then((body) => {
+        setAccessToken(body.access_token);
+        armRefresh(body.expires_in);
+        return body;
+      }),
+    );
+  },
+  logout() {
+    return send("/api/v1/auth/logout", { method: "POST" }, false).finally(() => setAccessToken(null));
+  },
+  me() {
+    return send("/api/v1/auth/me", {}, true).then((response) => ok<Me>(response));
+  },
+  password(currentPassword: string, newPassword: string) {
+    return send("/api/v1/auth/password", { method: "POST", body: { currentPassword, newPassword } }, true).then((response) =>
+      ok<void>(response),
+    );
+  },
+  stations(cursor?: string) {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return send(`/api/v1/stations${query}`, {}, true).then((response) => ok<Page<StationView>>(response));
+  },
+  station(id: string) {
+    return send(`/api/v1/stations/${id}`, {}, true).then((response) => ok<StationView>(response));
+  },
+  rename(id: string, name: string) {
+    return send(`/api/v1/stations/${id}`, { method: "PATCH", body: { name } }, true).then((response) => ok<StationView>(response));
+  },
+  archive(id: string) {
+    return send(`/api/v1/stations/${id}`, { method: "DELETE" }, true).then((response) => ok<void>(response));
+  },
+  unlink(id: string) {
+    return send(`/api/v1/stations/${id}/unlink`, { method: "POST" }, true).then((response) => ok<void>(response));
+  },
+  pair(body: { code: string; name?: string; station_id?: string }) {
+    return send("/api/v1/stations/pair", { method: "POST", body }, true).then((response) =>
+      ok<{ station_id: string; device_id: string }>(response),
+    );
+  },
+  start(id: string, paidMinutes: number, graceMinutes: number, idempotencyKey: string) {
+    return send(
+      `/api/v1/stations/${id}/sessions`,
+      { method: "POST", idempotencyKey, body: { paid_minutes: paidMinutes, grace_minutes: graceMinutes } },
+      true,
+    ).then((response) => ok<AcceptedCommand>(response));
+  },
+  extend(id: string, addMinutes: number, idempotencyKey: string) {
+    return send(
+      `/api/v1/stations/${id}/sessions/current/extend`,
+      { method: "POST", idempotencyKey, body: { add_minutes: addMinutes } },
+      true,
+    ).then((response) => ok<AcceptedCommand>(response));
+  },
+  lock(id: string, idempotencyKey: string) {
+    return send(`/api/v1/stations/${id}/lock`, { method: "POST", idempotencyKey }, true).then((response) =>
+      ok<AcceptedCommand>(response),
+    );
+  },
+  history(id: string) {
+    return send(`/api/v1/stations/${id}/sessions`, {}, true).then((response) => ok<Page<HistoryItem>>(response));
+  },
+  staff(cursor?: string) {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return send(`/api/v1/staff${query}`, {}, true).then((response) => ok<Page<StaffMember>>(response));
+  },
+  createStaff(email: string, password: string) {
+    return send("/api/v1/staff", { method: "POST", body: { email, password } }, true).then((response) => ok<StaffMember>(response));
+  },
+  patchStaff(id: string, body: { status?: string; password?: string }) {
+    return send(`/api/v1/staff/${id}`, { method: "PATCH", body }, true).then((response) => ok<{ id: string }>(response));
+  },
+  audit() {
+    return send("/api/v1/audit", {}, true).then((response) => ok<Page<AuditRow>>(response));
+  },
+  settings() {
+    return send("/api/v1/settings", {}, true).then((response) => ok<Settings>(response));
+  },
+  patchSettings(body: Partial<Settings>) {
+    return send("/api/v1/settings", { method: "PATCH", body }, true).then((response) => ok<Settings>(response));
+  },
+  ticket() {
+    return send("/api/v1/realtime/tickets", { method: "POST" }, true).then((response) =>
+      ok<{ ticket: string; expires_in: number }>(response),
+    );
+  },
+};
+
+export function messageFor(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return fallback;
+    }
+    if (error.status === 429 || error.code === "RATE_LIMITED") {
+      return t.rateLimited;
+    }
+  }
+  return fallback;
+}

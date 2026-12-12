@@ -37,13 +37,13 @@ dependencies {
     implementation("org.postgresql:postgresql")
     implementation(libs.spring.modulith.core)
     implementation(libs.db.scheduler)
+    implementation(libs.embedded.postgres)
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testImplementation(libs.spring.modulith.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.postgres)
-    testImplementation(libs.embedded.postgres)
 }
 
 tasks.withType<Test> {

@@ -29,7 +29,7 @@ logging:
     console: '{"ts":"%d{yyyy-MM-dd''T''HH:mm:ss.SSSXXX}","level":"%p","correlationId":"%X{correlationId}","logger":"%c","msg":"%m"}%n'
 tivnox:
   jwt:
-    signing-key: ${JWT_SIGNING_KEY:dev-only-signing-key-32-bytes!!}
+    signing-key: ${JWT_SIGNING_KEY:dev-only-signing-key-32-bytes!!!}
     key-id: ${JWT_KEY_ID:local-1}
     access-minutes: 15
     refresh-days: 30

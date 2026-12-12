@@ -128,6 +128,10 @@ if (process.env.TIVNOX_RESUME) {
 }
 
 async function run() {
+  if (scenario === "hold") {
+    await hold();
+    return;
+  }
   const email = required("TIVNOX_EMAIL");
   const password = required("TIVNOX_PASSWORD");
   const access = await login(email, password);
@@ -261,6 +265,62 @@ async function resume(file: string) {
   await hello(socket, saved.deviceId, engine);
   socket.close();
   finish({ resumed: engine.state, hadSession: saved.sessionId != null });
+}
+
+async function hold() {
+  const created = await fetch(`${base}/api/v1/device/pairing/requests`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      installation_id: crypto.randomUUID(),
+      platform: "simulator",
+      app_version: "0.1.0",
+      capabilities: ["overlay", "local_timer"]
+    })
+  });
+  if (!created.ok) {
+    fail("pairing request failed " + created.status);
+  }
+  const pairing = await created.json() as { pairing_request_id: string; code: string; poll_secret: string };
+  console.log("CODE " + pairing.code);
+  let token = "";
+  let deviceId = "";
+  const started = Date.now();
+  while (!token && Date.now() - started < 120_000) {
+    await sleep(1100);
+    const poll = await fetch(`${base}/api/v1/device/pairing/requests/${pairing.pairing_request_id}`, {
+      headers: { "x-poll-secret": pairing.poll_secret }
+    });
+    const body = await poll.json() as { device_token?: string; device_id?: string };
+    token = body.device_token ?? "";
+    deviceId = body.device_id ?? "";
+  }
+  if (!token) {
+    fail("pairing poll did not return a device token");
+  }
+  const engine = new Engine();
+  const socket = await connect(token);
+  await hello(socket, deviceId, engine);
+  setInterval(() => {
+    socket.send({
+      v: 1,
+      type: "heartbeat",
+      id: crypto.randomUUID(),
+      ts: new Date().toISOString(),
+      payload: {}
+    });
+  }, 20_000);
+  while (true) {
+    try {
+      const message = JSON.parse(await socket.next(30_000)) as Envelope;
+      if (message.type === "cmd" && message.payload) {
+        engine.apply(message.payload);
+        ack(socket, message.id, "APPLIED");
+      }
+    } catch {
+      // The next frame may be a heartbeat wait. Stay paired.
+    }
+  }
 }
 
 async function login(email: string, password: string) {

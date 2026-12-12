@@ -1,0 +1,147 @@
+/** Shapes taken from contracts/openapi/tivnox-v1.yaml and the JSON the server already emits. */
+
+export const VIEW_STATES = [
+  "NO_DEVICE",
+  "OFFLINE",
+  "LOCKED",
+  "STARTING",
+  "RUNNING",
+  "GRACE",
+  "EXPIRED",
+] as const;
+
+export type ViewState = (typeof VIEW_STATES)[number];
+
+export type ControlLevel = "FULL" | "BASIC";
+
+export type DeviceView = {
+  online: boolean;
+  last_seen_at: string | null;
+  app_version: string | null;
+};
+
+export type SessionView = {
+  id: string;
+  state: string;
+  started_by: string | null;
+  start_at: string;
+  paid_end_at: string;
+  lock_at: string;
+  paid_seconds: number;
+  grace_seconds: number;
+  extended_seconds: number;
+};
+
+export type PendingCommand = {
+  id: string;
+  type: string;
+  status: string;
+};
+
+export type StationView = {
+  id: string;
+  name: string;
+  control_mode: "AGENT" | "GATEWAY";
+  control_level: ControlLevel;
+  view_state: ViewState;
+  device: DeviceView | null;
+  session: SessionView | null;
+  pending_command: PendingCommand | null;
+  server_time: string;
+};
+
+export type Page<T> = {
+  items: T[];
+  next_cursor?: string;
+};
+
+export type Problem = {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  code?: string;
+};
+
+export type TokenResponse = {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+};
+
+export type Me = {
+  id: string;
+  email: string;
+  role: "OWNER" | "STAFF";
+  tenantName: string;
+  serverTime: string;
+};
+
+export type StaffMember = {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+};
+
+export type Settings = {
+  final_warning_enabled: boolean;
+  default_grace_minutes: number;
+};
+
+export type AuditRow = {
+  id: string;
+  actor_type: string;
+  actor_id: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  created_at: string | number;
+};
+
+export type HistoryItem = {
+  id: string;
+  state: string;
+  started_by: string | null;
+  start_at: string;
+  paid_end_at: string;
+  lock_at: string;
+  ended_at: string | null;
+  end_reason: string | null;
+  paid_seconds: number;
+  grace_seconds: number;
+  extended_seconds: number;
+};
+
+export type AcceptedCommand = {
+  command_id: string;
+  station: StationView;
+};
+
+export type CommandResult = {
+  v: number;
+  type: "command.result";
+  command_id: string;
+  result: "APPLIED" | "REJECTED" | "EXPIRED" | string;
+  reason?: string;
+};
+
+export type StationUpdated = {
+  v: number;
+  type: "station.updated";
+  station: StationView;
+};
+
+export type StationRemoved = {
+  v: number;
+  type: "station.removed";
+  station_id?: string;
+};
+
+export type ServerHello = {
+  v: number;
+  type: "server.hello";
+  payload?: { server_time?: string };
+};
+
+export type ConsoleEvent = StationUpdated | StationRemoved | CommandResult | ServerHello;
