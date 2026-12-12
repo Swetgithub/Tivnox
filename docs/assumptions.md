@@ -1,0 +1,31 @@
+# Assumptions
+
+Defaults from Section 20. Extra rows are gaps where the spec is silent.
+
+| ID | Default in use |
+|---|---|
+| A-01 | Tenants and the first owner are created by the operator CLI. No public sign-up. |
+| A-02 | Android minSdk 28. Display is out of this sprint. |
+| A-03 | Heartbeat 30 s. Offline after 75 s. |
+| A-04 | Pairing code TTL 10 min. 5 wrong attempts per owner per 10 min. |
+| A-05 | Default grace 10 min. Range 0–60 min. |
+| A-06 | Paid time 1 min–12 h. Seconds only in the `dev` profile. |
+| A-07 | Warning popup 10 s. Final-minute popup on by default. "Time is over" 10 s. |
+| A-08 | START expires 30 s after `start_at` if the TV never acks. |
+| A-09 | Access token 15 min. Refresh absolute lifetime 30 days, rotated. |
+| A-10 | Console idle logout 8 h. Console app is out of this sprint. |
+| A-11 | Stored UTC. Shown in the viewer's zone by the client. |
+| A-12 | Dim station name on the locked TV. Display is out of this sprint. |
+| A-13 | 50 tenants / 500 devices per instance. |
+| A-14 | Email is globally unique. |
+| A-15 | English only. Strings externalized where a UI exists. |
+| A-16 | Staff: start, extend, lock. Owner: everything in the tenant. |
+| A-17 | Grace shows a warning popup and no persistent countdown. |
+| A-18 | Simulator is TypeScript on Node.js. |
+| A-19 | Sessions and audit are kept. No purge job. |
+| A-20 | Console is an installable online-only PWA. Out of this sprint. |
+| A-21 | Embedded PostgreSQL locally (`io.zonky.test:embedded-postgres` 2.2.3). Testcontainers when `TIVNOX_PG_PROVIDER=testcontainers`. |
+| A-22 | Flyway uses `DB_MIGRATION_USER` (table owner). The app uses `DB_USER` = `tivnox_app`. Section 11.4 names one DB user; Section 6.2 forbids that user from owning tables. |
+| A-23 | `refresh_tokens` has `tenant_id` so Section 6.1 RLS applies. Section 6.3's column sketch omitted it. |
+| A-24 | Tenant settings `final_warning_enabled` and `default_grace_minutes` are columns on `tenants`. Section 6.3 has no settings table. |
+| A-25 | `started_by` in the station view is the acting user's email. Section 6.3 has no display-name column. |

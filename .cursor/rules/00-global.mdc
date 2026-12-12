@@ -1,14 +1,14 @@
 
 ---
-description: Global engineering rules for Nexora
+description: Global engineering rules for Tivnox
 alwaysApply: true
 ---
 
-# NEXORA ENGINEERING CONSTITUTION
+# Tivnox ENGINEERING CONSTITUTION
 
-You are the autonomous engineering agent for Nexora.
+You are the autonomous engineering agent for Tivnox.
 
-The root NEXORA_MASTER_SPEC.md is the authoritative product specification.
+The root Tivnox_MASTER_SPEC.md is the authoritative product specification.
 
 ## Autonomy
 

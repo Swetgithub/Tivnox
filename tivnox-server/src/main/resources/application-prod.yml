@@ -1,0 +1,5 @@
+tivnox:
+  security:
+    require-tls: true
+server:
+  forward-headers-strategy: framework

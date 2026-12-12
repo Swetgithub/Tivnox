@@ -1,0 +1,6 @@
+tivnox:
+  security:
+    require-tls: false
+logging:
+  level:
+    root: WARN
