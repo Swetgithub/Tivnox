@@ -1,0 +1,7 @@
+tivnox:
+  security:
+    require-tls: true
+  totp:
+    encryption-key: ${TOTP_ENCRYPTION_KEY}
+server:
+  forward-headers-strategy: framework

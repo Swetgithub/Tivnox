@@ -1,0 +1,11 @@
+spring:
+  flyway:
+    enabled: true
+logging:
+  level:
+    com.tivnox: DEBUG
+tivnox:
+  security:
+    require-tls: false
+  session:
+    seconds-per-minute: 1

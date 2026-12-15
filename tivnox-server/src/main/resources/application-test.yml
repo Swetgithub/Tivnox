@@ -1,0 +1,21 @@
+tivnox:
+  security:
+    require-tls: false
+  jwt:
+    signing-key: test-signing-key-must-be-32b-min!!
+    key-id: test-key
+  rate-limit:
+    login-max-attempts: 5
+    login-window-seconds: 600
+    progressive-delay-ms: 0
+  pairing:
+    poll-min-interval-ms: 0
+    create-max-per-window: 100
+  realtime:
+    websocket: false
+  session:
+    seconds-per-minute: 1
+    start-expiry-seconds: 5
+logging:
+  level:
+    root: WARN

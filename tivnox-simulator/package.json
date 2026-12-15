@@ -1,0 +1,12 @@
+{
+  "name": "tivnox-simulator",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ws": "8.18.3"
+  },
+  "description": "Device simulator for the Section 14.1 scenarios.",
+  "scripts": {
+    "simulate": "node --experimental-strip-types simulator.ts --scenario normal"
+  }
+}

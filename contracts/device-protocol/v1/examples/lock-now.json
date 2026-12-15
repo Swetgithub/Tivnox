@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "cmd",
+  "id": "6f1c9c2e-3b2a-4d1e-9f0a-444444444444",
+  "ts": "2026-12-10T12:40:00Z",
+  "payload": {
+    "cmd": "LOCK_NOW",
+    "reason": "LOCKED_BY_USER"
+  }
+}

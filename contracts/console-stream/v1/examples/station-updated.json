@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "station.updated",
+  "station": {
+    "id": "6f1c9c2e-1b7a-4e2a-9c3d-777777777777",
+    "name": "PS5-01",
+    "control_mode": "AGENT",
+    "control_level": "FULL",
+    "view_state": "NO_DEVICE",
+    "device": null,
+    "session": null,
+    "pending_command": null,
+    "server_time": "2026-12-12T00:00:01Z"
+  }
+}

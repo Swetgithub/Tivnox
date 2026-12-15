@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tivnox</string>
+    <string name="pair_instruction">Enter this code in Tivnox Console</string>
+    <string name="game_starting">Game starting</string>
+    <string name="time_over">Time is over</string>
+    <string name="grace_message">Your paid time is over. You have extra time.</string>
+    <string name="final_minute">1 minute left</string>
+    <string name="channel_name">Tivnox</string>
+    <string name="channel_description">Keeps the station locked on time</string>
+    <string name="notification">Tivnox is running</string>
+</resources>

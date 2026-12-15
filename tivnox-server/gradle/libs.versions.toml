@@ -1,0 +1,22 @@
+[versions]
+spring-boot = "3.5.16"
+dependency-management = "1.1.7"
+spring-modulith = "1.4.14"
+embedded-postgres = "2.2.3"
+bouncycastle = "1.87"
+db-scheduler = "17.3.0"
+totp = "1.7.1"
+
+[libraries]
+embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embedded-postgres" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+db-scheduler = { module = "com.github.kagkarlsson:db-scheduler-spring-boot-starter", version.ref = "db-scheduler" }
+totp = { module = "dev.samstevens.totp:totp", version.ref = "totp" }
+spring-modulith-core = { module = "org.springframework.modulith:spring-modulith-starter-core" }
+spring-modulith-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }
+testcontainers-junit = { module = "org.testcontainers:junit-jupiter" }
+testcontainers-postgres = { module = "org.testcontainers:postgresql" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+dependency-management = { id = "io.spring.dependency-management", version.ref = "dependency-management" }

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "hello",
+  "id": "6f1c9c2e-1b7a-4e2a-9c3d-111111111111",
+  "ts": "2026-12-12T00:00:00Z",
+  "payload": {
+    "device_id": "6f1c9c2e-1b7a-4e2a-9c3d-222222222222",
+    "app_version": "1.0.0",
+    "capabilities": ["overlay", "local_timer"],
+    "state": "LOCKED",
+    "session": null
+  }
+}

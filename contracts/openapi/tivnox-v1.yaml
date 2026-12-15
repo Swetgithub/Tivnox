@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: Tivnox Server API
+  version: 0.1.0
+  description: Implemented routes through Phase 4 sessions and commands. Protocol version v1.
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Login
+      responses:
+        "200": { description: Access token plus refresh cookie }
+        "401": { description: AUTH_FAILED }
+        "429": { description: RATE_LIMITED }
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh token
+      parameters:
+        - in: header
+          name: Origin
+          required: true
+          schema: { type: string }
+        - in: header
+          name: X-Tivnox-Request
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: New access token and rotated cookie }
+        "401": { description: AUTH_FAILED }
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke the refresh family
+      responses:
+        "204": { description: Cookie cleared }
+  /api/v1/auth/me:
+    get:
+      summary: Current user
+      responses:
+        "200": { description: User, role, tenant, server time }
+  /api/v1/auth/password:
+    post:
+      summary: Change password
+      responses:
+        "204": { description: Password changed and refresh family revoked }
+  /api/v1/auth/2fa/setup:
+    post:
+      summary: Start TOTP enrolment for an owner
+      responses:
+        "200": { description: secret and otpauth_uri, once }
+        "409": { description: TOTP_ALREADY }
+  /api/v1/auth/2fa/enable:
+    post:
+      summary: Confirm a TOTP code and return recovery codes once
+      responses:
+        "200": { description: recovery_codes }
+        "401": { description: AUTH_FAILED }
+  /api/v1/auth/2fa/disable:
+    post:
+      summary: Turn TOTP off with password and a current code
+      responses:
+        "204": { description: Secret and recovery codes removed }
+        "401": { description: AUTH_FAILED }
+  /api/v1/staff:
+    get:
+      summary: List staff
+      responses:
+        "200": { description: Page of staff }
+    post:
+      summary: Create staff
+      responses:
+        "200": { description: Staff user }
+        "403": { description: FORBIDDEN }
+  /api/v1/staff/{id}:
+    patch:
+      summary: Enable, disable, or reset a staff password
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Updated staff }
+        "404": { description: Hidden across tenants }
+  /api/v1/audit:
+    get:
+      summary: Owner audit page
+      responses:
+        "200": { description: Audit rows without secrets }
+  /api/v1/settings:
+    get:
+      summary: Tenant settings
+      responses:
+        "200": { description: final_warning_enabled and default_grace_minutes }
+    patch:
+      summary: Update tenant settings
+      responses:
+        "200": { description: Updated settings }
+        "400": { description: VALIDATION }
+  /api/v1/device/pairing/requests:
+    post:
+      summary: Start pairing. No tenant id is accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [installation_id, platform, app_version, capabilities]
+              properties:
+                installation_id: { type: string, format: uuid }
+                platform: { type: string }
+                app_version: { type: string }
+                capabilities:
+                  type: array
+                  items: { type: string, enum: [overlay, mute, power_off, local_timer, kiosk] }
+      responses:
+        "200":
+          description: pairing_request_id, code, expires_at, poll_secret
+        "429": { description: RATE_LIMITED }
+  /api/v1/device/pairing/requests/{id}:
+    get:
+      summary: Poll pairing. The only allowed device poll.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: X-Poll-Secret
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: status, and device_token exactly once when CLAIMED }
+        "404": { description: Unknown request or wrong poll secret }
+  /api/v1/stations/pair:
+    post:
+      summary: Owner claims a code with a new name or an existing station id
+      responses:
+        "200": { description: station_id and device_id }
+        "400": { description: PAIRING_FAILED with the same text for wrong, expired, and used codes }
+        "403": { description: Staff cannot pair }
+        "409": { description: NAME_TAKEN or STATION_OCCUPIED }
+        "429": { description: RATE_LIMITED }
+  /api/v1/stations:
+    get:
+      summary: Stations visible to the caller tenant
+      responses:
+        "200": { description: Page of station views }
+  /api/v1/stations/{id}:
+    get:
+      summary: One station view
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Station view }
+        "404": { description: Missing or another tenant }
+    patch:
+      summary: Rename
+      responses:
+        "200": { description: Updated view }
+    delete:
+      summary: Archive only when no active device is linked
+      responses:
+        "204": { description: Archived }
+        "409": { description: STATION_OCCUPIED }
+  /api/v1/stations/{id}/unlink:
+    post:
+      summary: Revoke the device token and send UNPAIR if connected
+      responses:
+        "204": { description: Unlinked }
+  /api/v1/stations/{id}/sessions:
+    post:
+      summary: Start a session. Returns 202 with command_id and the station view.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paid_minutes, grace_minutes]
+              properties:
+                paid_minutes: { type: integer, minimum: 1, maximum: 720 }
+                grace_minutes: { type: integer, minimum: 0, maximum: 60 }
+      responses:
+        "202": { description: command_id and station view. The final result arrives on the console stream. }
+        "409": { description: SESSION_ACTIVE }
+    get:
+      summary: Session history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Page of sessions }
+  /api/v1/stations/{id}/sessions/current/extend:
+    post:
+      summary: Extend the active session
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: command_id and station view }
+        "409": { description: NO_SESSION or INVALID_STATE }
+  /api/v1/stations/{id}/lock:
+    post:
+      summary: Lock now
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: command_id and station view }
+  /api/v1/realtime/tickets:
+    post:
+      summary: Single-use console WebSocket ticket
+      responses:
+        "200": { description: ticket and expires_in }
+  /ws/device:
+    get:
+      summary: Device WebSocket. Authorization Bearer device token. Invalid or revoked token is HTTP 401.
+      responses:
+        "101": { description: Switching protocols }
+        "401": { description: Unauthorized }
+  /ws/console:
+    get:
+      summary: Console WebSocket. Query ticket is single use.
+      parameters:
+        - in: query
+          name: ticket
+          required: true
+          schema: { type: string }
+      responses:
+        "101": { description: Switching protocols }
+        "401": { description: Unknown, used, or expired ticket }
+components:
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string }
+    StationView:
+      type: object
+      required: [id, name, control_mode, control_level, view_state, session, pending_command, server_time]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        control_mode: { type: string, enum: [AGENT, GATEWAY] }
+        control_level: { type: string, enum: [FULL, BASIC] }
+        view_state: { type: string, enum: [NO_DEVICE, OFFLINE, LOCKED, STARTING, RUNNING, GRACE, EXPIRED] }
+        device: { nullable: true }
+        session: { nullable: true }
+        pending_command: { nullable: true }
+        server_time: { type: string, format: date-time }

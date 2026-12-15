@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "type": "error",
+  "id": "6f1c9c2e-1b7a-4e2a-9c3d-666666666666",
+  "ts": "2026-12-12T00:01:00Z",
+  "payload": { "code": "PROTOCOL" }
+}

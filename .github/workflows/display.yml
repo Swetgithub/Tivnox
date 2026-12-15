@@ -1,0 +1,40 @@
+name: display
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Session engine tests
+        working-directory: tivnox-display
+        run: chmod +x gradlew && ./gradlew :engine:test --no-daemon
+
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Assemble debug and unsigned release
+        working-directory: tivnox-display
+        env:
+          TIVNOX_RELEASE_STORE: ${{ secrets.TIVNOX_RELEASE_STORE }}
+          TIVNOX_RELEASE_STORE_PASSWORD: ${{ secrets.TIVNOX_RELEASE_STORE_PASSWORD }}
+          TIVNOX_RELEASE_KEY_ALIAS: ${{ secrets.TIVNOX_RELEASE_KEY_ALIAS }}
+          TIVNOX_RELEASE_KEY_PASSWORD: ${{ secrets.TIVNOX_RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
+# This job was not executed on 2026-12-12. The runner must already have platforms android-36 and build-tools 36, or setup-android must install them. Do not commit a keystore. Empty signing secrets produce an unsigned release APK.

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tivnox.local/contracts/device-protocol/v1/envelope.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "id", "ts", "payload"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "type": { "type": "string" },
+    "id": { "type": "string" },
+    "ts": { "type": "string" },
+    "payload": { "type": "object" }
+  }
+}

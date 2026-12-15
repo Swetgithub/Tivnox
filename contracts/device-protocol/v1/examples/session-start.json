@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "cmd",
+  "id": "6f1c9c2e-3b2a-4d1e-9f0a-111111111111",
+  "ts": "2026-12-10T12:00:00Z",
+  "payload": {
+    "cmd": "SESSION_START",
+    "session_id": "6f1c9c2e-3b2a-4d1e-9f0a-222222222222",
+    "start_at": "2026-12-10T12:00:03Z",
+    "paid_end_at": "2026-12-10T13:00:03Z",
+    "lock_at": "2026-12-10T13:10:03Z",
+    "countdown_seconds": 3,
+    "final_warning_seconds": 60
+  }
+}

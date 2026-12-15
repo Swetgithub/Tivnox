@@ -1,118 +1,42 @@
-\# Nexora Development Queue
+# Tivnox task board
 
+Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 
+## Phase 1 — Server foundation
 
-\## Phase 0 — Specification and PoC
+- [x] Repo, Gradle Kotlin DSL, Java 21, Spring Boot 3.5.16 (§5.1, §11.1)
+- [x] Dockerfile and compose file authored (§15.4, §18 phase 1)
+- [x] Pluggable PostgreSQL tests: embedded locally, Testcontainers in CI (A-21, SEC-08)
+- [x] Flyway V1, RLS as `tivnox_app`, shared kernel, health, Modulith, CI (FR-C15, SEC-08, §6.2, §11.6)
 
-\- \[ ] Audit master specification
+## Phase 2 — Identity and tenancy
 
-\- \[ ] Inspect existing PoC
+- [x] Operator-created tenant and first owner (A-01, FR-C15)
+- [x] Login, refresh rotation, logout, password change (SEC-02, SEC-03, SEC-04, SEC-05, FR-C13)
+- [x] Owner/staff authorization matrix for current endpoints (SEC-06, A-16, AT-14)
+- [x] Login rate limit (SEC-10)
+- [x] Audit writer for auth and staff changes (SEC-14)
+- [x] Cross-tenant denial for session commands and live session events (SEC-08, FR-C15, AT-05). Station reads, writes, presence, session commands, and session events are tested.
 
-\- \[ ] Verify TV overlay
+## Phase 3 — Stations, pairing, device channel
 
-\- \[ ] Verify HDMI audio control
+- [x] Stations, unique names, archive (FR-C12, FR-C14). `NO_DEVICE` when nothing is linked.
+- [x] Pairing, device tokens, unlink (FR-C10, FR-C11, SEC-09, SEC-20, AT-09, AT-12)
+- [x] Device WebSocket, presence, console stream tenant scope (FR-C15, AT-05 station and presence half, §8, §9.4)
+- [x] `contracts/` protocol schemas and OpenAPI for implemented routes (§5.4, §9.1)
+- [x] Simulator scenario flags from §14.1. `tivnox-simulator/simulator.ts` runs `normal`, `drop-connection`, `slow-ack`, `reject-command`, `never-ack`, `reboot`, `clock-jump`, and `revoked-token`. `Phase4SessionTest` executed all eight against the test server.
 
-\- \[ ] Verify timer and reboot recovery
+## Phase 4 — Sessions and commands
 
-\- \[ ] Document PoC results
+- [x] Pure `SessionStateMachine`, deadlines, start, extend, lock (FR-C01–FR-C03, FR-C07). TV screens for FR-C04–FR-C06 and FR-C08 stay in Phase 5.
+- [x] Command log, idempotency, ack, retry, expiry, db-scheduler (§7.7, §8.4, §11.3 session and command jobs)
+- [x] Simulator scenarios (A-18, §14.1)
+- [x] AT-01, AT-02, AT-06, AT-07, AT-08, AT-10, AT-11, AT-15 with the simulator and server tests. See `docs/phase-4-report.md` for what was not a real TV or a killed JVM.
 
+## Later
 
-
-\## Phase 1 — Contracts and Foundation
-
-\- \[ ] API contracts
-
-\- \[ ] Device protocol schemas
-
-\- \[ ] Repository structure
-
-\- \[ ] CI pipeline
-
-
-
-\## Phase 2 — Server
-
-\- \[ ] Database and migrations
-
-\- \[ ] Authentication
-
-\- \[ ] Tenant isolation
-
-\- \[ ] Station management
-
-\- \[ ] Pairing
-
-\- \[ ] Sessions
-
-\- \[ ] WebSocket
-
-
-
-\## Phase 3 — Display
-
-\- \[ ] Pairing
-
-\- \[ ] Secure storage
-
-\- \[ ] Device communication
-
-\- \[ ] Local state machine
-
-\- \[ ] Timer enforcement
-
-\- \[ ] Overlay and audio
-
-
-
-\## Phase 4 — Console
-
-\- \[ ] Authentication
-
-\- \[ ] Dashboard
-
-\- \[ ] Station management
-
-\- \[ ] Session controls
-
-\- \[ ] Live status
-
-
-
-\## Phase 5 — Integration
-
-\- \[ ] Pairing end-to-end
-
-\- \[ ] Session start end-to-end
-
-\- \[ ] Session expiry
-
-\- \[ ] Extension
-
-\- \[ ] Immediate lock
-
-\- \[ ] Offline recovery
-
-
-
-\## Phase 6 — Hardening
-
-\- \[ ] Security tests
-
-\- \[ ] Reliability tests
-
-\- \[ ] Performance tests
-
-\- \[ ] Physical TV testing
-
-
-
-\## Phase 7 — Deployment
-
-\- \[ ] Production configuration
-
-\- \[ ] Backup and recovery
-
-\- \[ ] Monitoring
-
-\- \[ ] Pilot installation
-
+- [ ] Phase 0 PoC table and gate G0 (owner, physical TV)
+- [x] Phase 5 Display (FR-C04, FR-C05, FR-C06, FR-C08, FR-C16) as JVM tests and an APK. Real-device rows in `docs/tv-compatibility.md` are PENDING. See `docs/phase-5-report.md`.
+- [x] Phase 6 Console (FR-C13, FR-C14, §12). `tivnox-console`. Vitest 6 passed. Playwright happy path 1 passed. See `docs/phase-6-report.md`. No automated WCAG scanner. 2FA screen waits for Phase 7.
+- [x] Phase 7 Hardening that needs no physical TV. TOTP, security review, simulator load (80 devices, 20 ms), kiosk receiver unverified, signing docs, backup script not run (`pg_dump` missing). See `docs/phase-7-report.md`.
+- [x] Phase 8 pilot files only. Dockerfile checked, workflows added, `infra/deploy` and `docs/runbook.md` written. Not deployed. Workflows were not executed. Docker is not installed here, so the image was not built.
