@@ -32,6 +32,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,ico,webmanifest}"],
+        globIgnores: ["**/config.js"],
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/ws\//],
         runtimeCaching: [],

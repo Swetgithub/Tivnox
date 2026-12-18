@@ -16,7 +16,17 @@ import type {
   TokenResponse,
 } from "./types";
 
-const base = import.meta.env.VITE_API_BASE ?? "";
+function apiBase(): string {
+  if (typeof window !== "undefined") {
+    const runtime = (window as Window & { __TIVNOX_API_BASE__?: string }).__TIVNOX_API_BASE__;
+    if (runtime) {
+      return runtime;
+    }
+  }
+  return import.meta.env.VITE_API_BASE ?? "";
+}
+
+const base = apiBase();
 
 export class ApiError extends Error {
   readonly status: number;

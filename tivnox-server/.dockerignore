@@ -1,5 +1,6 @@
 build/
 .gradle/
+.tivnox-data/
 *.jks
 *.keystore
 .env
