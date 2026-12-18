@@ -33,7 +33,7 @@ export function LoginPage() {
     onSuccess: async () => {
       const me = await api.me();
       queryClient.setQueryData(["me"], me);
-      void navigate("/");
+      void navigate(me.role === "PLATFORM_ADMIN" ? "/platform" : "/");
     },
     onError: (reason) => {
       setAccessToken(null);
@@ -76,7 +76,7 @@ export function LoginPage() {
   const blocked = login.isPending || waitSeconds > 0;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
+    <main className="auth-shell">
       <h1 className="text-3xl">
         <Link to="/login">{t.product}</Link>
       </h1>
@@ -108,6 +108,7 @@ export function LoginPage() {
           {login.isPending ? t.signingIn : t.signIn}
         </button>
       </form>
+      <p className="mt-6 text-sm"><Link to="/forgot">{t.forgotPassword}</Link></p>
     </main>
   );
 }

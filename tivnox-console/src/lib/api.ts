@@ -6,6 +6,9 @@ import type {
   HistoryItem,
   Me,
   Page,
+  PaymentRow,
+  PlatformStation,
+  PlatformTenant,
   Problem,
   Settings,
   StaffMember,
@@ -232,6 +235,64 @@ export const api = {
   ticket() {
     return send("/api/v1/realtime/tickets", { method: "POST" }, true).then((response) =>
       ok<{ ticket: string; expires_in: number }>(response),
+    );
+  },
+  forgot(email: string) {
+    return send("/api/v1/auth/forgot", { method: "POST", auth: false, body: { email } }, false).then((response) =>
+      ok<{ detail: string }>(response),
+    );
+  },
+  reset(token: string, password: string) {
+    return send("/api/v1/auth/reset", { method: "POST", auth: false, body: { token, password } }, false).then((response) =>
+      ok<void>(response),
+    );
+  },
+  acceptInvite(token: string, password: string) {
+    return send("/api/v1/auth/invite", { method: "POST", auth: false, body: { token, password } }, false).then((response) =>
+      ok<void>(response),
+    );
+  },
+  profile(body: { displayName?: string; phone?: string; parlorName?: string }) {
+    return send("/api/v1/auth/profile", { method: "PATCH", body }, true).then((response) => ok<void>(response));
+  },
+  platformTenants() {
+    return send("/api/v1/platform/tenants", {}, true).then((response) => ok<PlatformTenant[]>(response));
+  },
+  inviteOwner(body: { email: string; parlorName: string; maxStations: number; validUntil: string }) {
+    return send("/api/v1/platform/tenants", { method: "POST", body }, true).then((response) =>
+      ok<{ tenant_id: string; owner_email: string; invite_url: string }>(response),
+    );
+  },
+  resendInvite(id: string) {
+    return send(`/api/v1/platform/tenants/${id}/resend`, { method: "POST" }, true).then((response) =>
+      ok<{ invite_url: string }>(response),
+    );
+  },
+  suspendTenant(id: string) {
+    return send(`/api/v1/platform/tenants/${id}/suspend`, { method: "POST" }, true).then((response) =>
+      ok<{ status: string }>(response),
+    );
+  },
+  reactivateTenant(id: string) {
+    return send(`/api/v1/platform/tenants/${id}/reactivate`, { method: "POST" }, true).then((response) =>
+      ok<{ status: string }>(response),
+    );
+  },
+  editPlan(id: string, body: { maxStations?: number; validUntil?: string }) {
+    return send(`/api/v1/platform/tenants/${id}`, { method: "PATCH", body }, true).then((response) => ok<{ id: string }>(response));
+  },
+  platformStations(id: string) {
+    return send(`/api/v1/platform/tenants/${id}/stations`, {}, true).then((response) => ok<PlatformStation[]>(response));
+  },
+  platformPayments(id: string) {
+    return send(`/api/v1/platform/tenants/${id}/payments`, {}, true).then((response) => ok<PaymentRow[]>(response));
+  },
+  addPayment(
+    id: string,
+    body: { amountPaise: number; paidOn: string; mode: string; reference: string; periodStart: string; periodEnd: string },
+  ) {
+    return send(`/api/v1/platform/tenants/${id}/payments`, { method: "POST", body }, true).then((response) =>
+      ok<{ id: string }>(response),
     );
   },
 };

@@ -76,11 +76,45 @@ export type TokenResponse = {
 export type Me = {
   id: string;
   email: string;
-  role: "OWNER" | "STAFF";
+  role: "OWNER" | "STAFF" | "PLATFORM_ADMIN";
   tenantName: string;
   serverTime: string;
   timeScale: number;
   secondsPerOwnerMinute: number;
+  displayName?: string | null;
+  phone?: string | null;
+  totpEnabled?: boolean;
+  tenantStatus?: string;
+  maxStations?: number;
+  validUntil?: string | null;
+  stationsUsed?: number;
+};
+
+export type PlatformTenant = {
+  id: string;
+  name: string;
+  status: string;
+  max_stations: number;
+  valid_until: string | null;
+  owner_email: string | null;
+  stations_used: number;
+  last_login_at: string | null;
+};
+
+export type PlatformStation = {
+  id: string;
+  name: string;
+  archived: boolean;
+};
+
+export type PaymentRow = {
+  id: string;
+  amount_paise: number;
+  paid_on: string;
+  mode: string;
+  reference: string;
+  period_start: string;
+  period_end: string;
 };
 
 export type StaffMember = {

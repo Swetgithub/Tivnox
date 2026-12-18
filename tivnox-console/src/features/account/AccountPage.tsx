@@ -18,6 +18,9 @@ export function AccountPage() {
   const [grace, setGrace] = useState<number | null>(null);
   const [warning, setWarning] = useState<boolean | null>(null);
   const [notice, setNotice] = useState("");
+  const [displayName, setDisplayName] = useState(me.displayName ?? "");
+  const [phone, setPhone] = useState(me.phone ?? "");
+  const [parlorName, setParlorName] = useState(me.tenantName);
   const password = useMutation({
     mutationFn: () => api.password(currentPassword, newPassword),
     onSuccess: async () => {
@@ -28,6 +31,13 @@ export function AccountPage() {
     },
   });
   const newPasswordRules = passwordRuleState(newPassword);
+  const saveProfile = useMutation({
+    mutationFn: () => api.profile({ displayName, phone, parlorName }),
+    onSuccess: async () => {
+      setNotice(t.profileSaved);
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
   const saveSettings = useMutation({
     mutationFn: () =>
       api.patchSettings({
@@ -44,6 +54,29 @@ export function AccountPage() {
     <div className="mx-auto max-w-lg space-y-8">
       <h2 className="text-xl">{t.accountTitle}</h2>
       <p className="muted text-sm">{me.email}</p>
+      {me.role === "OWNER" ? (
+        <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); saveProfile.mutate(); }}>
+          <div className="field">
+            <Label.Root htmlFor="display-name">{t.displayName}</Label.Root>
+            <input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+          </div>
+          <div className="field">
+            <Label.Root htmlFor="phone">{t.phone}</Label.Root>
+            <input id="phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          </div>
+          <div className="field">
+            <Label.Root htmlFor="parlor-name">{t.parlorName}</Label.Root>
+            <input id="parlor-name" value={parlorName} onChange={(event) => setParlorName(event.target.value)} />
+          </div>
+          <section className="panel rounded-2xl p-4">
+            <h3>{t.planReadOnly}</h3>
+            <p className="text-sm">{t.tenantStatus}: {me.tenantStatus}</p>
+            <p className="text-sm">{t.maxStations}: {me.stationsUsed ?? 0}/{me.maxStations ?? "—"}</p>
+            <p className="text-sm">{t.validUntil}: {me.validUntil ?? "—"}</p>
+          </section>
+          <button className="btn" type="submit" disabled={saveProfile.isPending}>{t.save}</button>
+        </form>
+      ) : null}
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); password.mutate(); }}>
         <div className="field">
           <Label.Root htmlFor="current-password">{t.currentPassword}</Label.Root>
@@ -70,7 +103,7 @@ export function AccountPage() {
       </form>
       <section className="panel rounded-2xl p-4">
         <h3>{t.twoFactorTitle}</h3>
-        {me.role === "OWNER" ? <TwoFactor /> : <p className="muted mt-2 text-sm">{t.twoFactorStaff}</p>}
+        {me.role === "OWNER" || me.role === "PLATFORM_ADMIN" ? <TwoFactor allowDisable={me.role === "OWNER"} /> : <p className="muted mt-2 text-sm">{t.twoFactorStaff}</p>}
       </section>
       {me.role === "OWNER" ? (
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); saveSettings.mutate(); }}>
@@ -101,7 +134,8 @@ export function AccountPage() {
   );
 }
 
-function TwoFactor() {
+function TwoFactor({ allowDisable }: { allowDisable: boolean }) {
+  const queryClient = useQueryClient();
   const [secret, setSecret] = useState("");
   const [uri, setUri] = useState("");
   const [code, setCode] = useState("");
@@ -123,6 +157,7 @@ function TwoFactor() {
       setRecovery(body.recovery_codes);
       setSecret("");
       setError("");
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
     },
     onError: () => setError(t.genericError),
   });
@@ -149,11 +184,15 @@ function TwoFactor() {
           <ul>{recovery.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
       ) : null}
-      <div className="field">
-        <Label.Root htmlFor="totp-password">{t.currentPassword}</Label.Root>
-        <input id="totp-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-      </div>
-      <button className="btn" type="button" onClick={() => disable.mutate()} disabled={disable.isPending || password.length < 12 || code.length < 6}>{t.twoFactorDisable}</button>
+      {allowDisable ? (
+        <>
+          <div className="field">
+            <Label.Root htmlFor="totp-password">{t.currentPassword}</Label.Root>
+            <input id="totp-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          </div>
+          <button className="btn" type="button" onClick={() => disable.mutate()} disabled={disable.isPending || password.length < 12 || code.length < 6}>{t.twoFactorDisable}</button>
+        </>
+      ) : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   );

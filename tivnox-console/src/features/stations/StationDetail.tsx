@@ -48,6 +48,7 @@ export function StationDetail({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pendingTimedOut, setPendingTimedOut] = useState(false);
   const [lastResult, setLastResult] = useState<CommandResult | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [lockOpen, setLockOpen] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
@@ -119,6 +120,8 @@ export function StationDetail({
       setLastResult(null);
       setPendingTimedOut(false);
       setPendingId(body.command_id);
+      const minutes = extendCustom.trim() ? Number(extendCustom) : extendBy;
+      setToast(t.extendedToast.replace("{n}", String(minutes)));
       queryClient.setQueryData(["station", id], body.station);
       await queryClient.invalidateQueries({ queryKey: ["station", id] });
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
@@ -267,6 +270,12 @@ export function StationDetail({
               {lastResult ? <p role="status">{resultText(lastResult)}</p> : null}
               {pendingTimedOut ? <p role="alert">{t.pendingTimeout}</p> : null}
               {start.isError || extend.isError || lock.isError || release.isError ? <p role="alert">{t.genericError}</p> : null}
+              {toast ? (
+                <div className="toast" role="status">
+                  <span>{toast}</span>
+                  <button className="btn secondary" type="button" onClick={() => setToast(null)}>{t.undo}</button>
+                </div>
+              ) : null}
               {me.role === "OWNER" ? (
                 <section className="space-y-3 border-t border-[var(--line)] pt-4">
                   <label className="field text-sm">

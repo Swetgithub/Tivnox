@@ -64,6 +64,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (boot.isError || !boot.data) {
     return <Navigate to="/login" replace />;
   }
+  if (boot.data.role === "PLATFORM_ADMIN" && boot.data.totpEnabled !== true && window.location.pathname !== "/account") {
+    return <Navigate to="/account" replace />;
+  }
   return <AuthContext.Provider value={boot.data}>{children}</AuthContext.Provider>;
 }
 

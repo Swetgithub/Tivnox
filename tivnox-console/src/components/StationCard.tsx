@@ -8,17 +8,17 @@ export function StationCard({ station, now, onOpen }: { station: StationView; no
   return (
     <button
       type="button"
-      className="card rounded-2xl p-4 text-left"
+      className="card station-card"
       data-state={station.view_state}
       onClick={onOpen}
       aria-label={t.openStation.replace("{name}", station.name)}
     >
-      <div className="flex items-start justify-between gap-3">
-        <strong>{station.name}</strong>
+      <div className="station-card-top">
+        <strong className="station-name">{station.name}</strong>
         <StatusChip state={station.view_state} label={label} />
       </div>
-      <p className="muted mt-3 text-sm">{shortLine(station, now)}</p>
-      <p className="mt-3 text-xs tracking-wide uppercase">
+      <p className="muted station-line">{shortLine(station, now)}</p>
+      <p className="station-control">
         {station.control_level === "FULL" ? t.fullControl : t.basicControl}
       </p>
     </button>
