@@ -4,14 +4,14 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 final class TestcontainersPostgresProvider implements PostgresProvider {
 
-    private final PostgreSQLContainer<?> container;
+    private final PostgreSQLContainer container;
 
     TestcontainersPostgresProvider() {
-        container = new PostgreSQLContainer<>("postgres:17");
+        container = new PostgreSQLContainer("postgres:17");
         container.start();
         try (Connection connection = DriverManager.getConnection(jdbcUrl(), adminUsername(), adminPassword());
                 Statement statement = connection.createStatement()) {

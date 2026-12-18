@@ -7,11 +7,14 @@ spring:
     password: ${DB_PASSWORD:change-me}
   flyway:
     enabled: true
-  jackson:
+  jackson2:
     deserialization:
       fail-on-unknown-properties: true
     serialization:
       write-dates-as-timestamps: false
+  http:
+    converters:
+      preferred-json-mapper: jackson2
 server:
   shutdown: graceful
 management:
