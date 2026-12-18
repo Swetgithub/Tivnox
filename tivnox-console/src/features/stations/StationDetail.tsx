@@ -5,10 +5,11 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { StatusChip, StateBlock } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
-import { canExtend, canLock, canStart, chipLabel, paidLabel } from "../../lib/stations";
+import { canExtend, canLock, canStart, chipLabel } from "../../lib/stations";
+import { sessionTiming } from "../../lib/sessionTiming";
 import { t } from "../../lib/strings";
-import { formatClock, formatDateTime, formatRemaining } from "../../lib/time";
-import type { CommandResult } from "../../lib/types";
+import { formatClock, formatDateTime, formatDuration, formatRemaining } from "../../lib/time";
+import type { CommandResult, SessionView } from "../../lib/types";
 import { useMe } from "../auth/session";
 
 const PRESETS = [
@@ -140,16 +141,7 @@ export function StationDetail({
                 {view.device?.app_version ? t.appVersion.replace("{version}", view.device.app_version) : t.appVersionUnknown}
               </p>
               {view.session ? (
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="muted">{t.startedBy}</dt><dd>{view.session.started_by ?? "—"}</dd></div>
-                  <div><dt className="muted">{t.startedAt}</dt><dd>{formatDateTime(view.session.start_at)}</dd></div>
-                  <div><dt className="muted">{t.paidTime}</dt><dd>{paidLabel(view.session.paid_seconds)}</dd></div>
-                  <div><dt className="muted">{t.extraTime}</dt><dd>{paidLabel(view.session.grace_seconds)}</dd></div>
-                  <div><dt className="muted">{t.elapsed}</dt><dd className="tabular">{formatRemaining(now - Date.parse(view.session.start_at))}</dd></div>
-                  <div><dt className="muted">{t.paidRemaining}</dt><dd className="tabular">{formatRemaining(Date.parse(view.session.paid_end_at) - now)}</dd></div>
-                  <div><dt className="muted">{t.extraRemaining}</dt><dd className="tabular">{formatRemaining(Date.parse(view.session.lock_at) - Math.max(now, Date.parse(view.session.paid_end_at)))}</dd></div>
-                  <div><dt className="muted">{t.scheduledLock}</dt><dd>{formatClock(view.session.lock_at)}</dd></div>
-                </dl>
+                <SessionTimes session={view.session} now={now} />
               ) : (
                 <p className="muted text-sm">{t.noSession}</p>
               )}
@@ -258,6 +250,22 @@ export function StationDetail({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+function SessionTimes({ session, now }: { session: SessionView; now: number }) {
+  const timing = sessionTiming(session, now);
+  return (
+    <dl className="grid grid-cols-2 gap-3 text-sm">
+      <div><dt className="muted">{t.startedBy}</dt><dd>{session.started_by ?? "—"}</dd></div>
+      <div><dt className="muted">{t.startedAt}</dt><dd>{formatDateTime(session.start_at)}</dd></div>
+      <div><dt className="muted">{t.paidTime}</dt><dd>{formatDuration(timing.paidMs / 1000)}</dd></div>
+      <div><dt className="muted">{t.extraTime}</dt><dd>{formatDuration(timing.extraMs / 1000)}</dd></div>
+      <div><dt className="muted">{t.elapsed}</dt><dd className="tabular">{formatRemaining(timing.elapsedMs)}</dd></div>
+      <div><dt className="muted">{t.paidRemaining}</dt><dd className="tabular">{formatRemaining(timing.paidRemainingMs)}</dd></div>
+      <div><dt className="muted">{t.extraRemaining}</dt><dd className="tabular">{formatRemaining(timing.extraRemainingMs)}</dd></div>
+      <div><dt className="muted">{t.scheduledLock}</dt><dd>{formatClock(session.lock_at)}</dd></div>
+    </dl>
   );
 }
 

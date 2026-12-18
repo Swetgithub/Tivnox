@@ -45,7 +45,10 @@ export function formatDuration(seconds: number): string {
   if (hours > 0) {
     return `${hours} h`;
   }
-  return `${minutes} min`;
+  if (minutes > 0) {
+    return `${minutes} min`;
+  }
+  return `${total} sec`;
 }
 
 export function formatRemaining(ms: number): string {

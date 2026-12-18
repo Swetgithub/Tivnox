@@ -16,6 +16,7 @@ Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-
 | A role permission | `SecurityConfig` matchers, then the Console `me.role` checks | `Phase2IdentityTest` | Staff must not pair, rename, unlink, or open staff/audit/settings |
 | A migration | New `V5__….sql` only. Do not edit V1–V4 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
+| Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |
 | TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |

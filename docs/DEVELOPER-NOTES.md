@@ -54,7 +54,7 @@ Simulator scenarios: `normal`, `drop-connection`, `slow-ack`, `reject-command`, 
 
 Screens: `LoginPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`. Router in `src/app/router.tsx`. Owner-only: add station, rename, unlink, staff, audit, settings. Staff can start, extend, and lock.
 
-Invariants: do not treat HTTP 202 as success. Do not let the console pick a deadline. Do not send `name` and `station_id` together. Grace default is settings `default_grace_minutes` or 10.
+Invariants: do not treat HTTP 202 as success. Do not let the console pick a deadline. Remaining paid time, extra time, and booked durations are computed in `sessionTiming.ts` from `start_at`, `paid_end_at`, and `lock_at`. Do not send `name` and `station_id` together. Grace default is settings `default_grace_minutes` or 10.
 
 Common failures: refresh 403 `CSRF` means the page origin is not `http://localhost:5173`. A missing cookie on `http://127.0.0.1` is the Secure cookie. `PAIRING_FAILED` is the same text for a bad code. Start stays disabled while the socket is down or a command is pending.
 
