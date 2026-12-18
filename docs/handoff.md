@@ -1,3 +1,12 @@
+# Handoff (2026-12-18, Section 22 FR-C17–FR-C21)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- RELEASED, RELEASE, universal Lock now, boot resume, Setup Check, local release, staging/production APKs, and `docs/tv-install.md` are in the tree. FR-C22–FR-C24 are not built.
+- Server `gradlew test --rerun-tasks`: 41 passed, 0 failed. Display `:engine:test --rerun-tasks`: 30 passed. Console Vitest: 15 passed. Playwright happy path: 1 passed. `bootJar` succeeded.
+- APKs: `tivnox-display-production-1.1.0.apk` and `tivnox-display-staging-1.1.0.apk` 527117 bytes, unsigned. `versionCode` 2, `versionName` 1.1.0. Banner 320×180. Label Tivnox. minSdk 28.
+- After install the package stays stopped until the app is opened once. Real TVs are not verified. See `docs/tv-compatibility.md`.
+- Next: FR-C22–FR-C24 when asked. Deployment needs approval. Do not push.
+
 # Handoff (2026-12-18, charter and spec amendments)
 
 - Engineering charter is in `AGENTS.md`.

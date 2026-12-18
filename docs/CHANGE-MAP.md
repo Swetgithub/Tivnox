@@ -2,25 +2,27 @@
 
 Verified against the code on `feature/remaining`.
 
-Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-only roles, and plan expiry are not in the code yet.
+Section 22 FR-C17–FR-C21 are in the code. Invite-only roles and plan expiry (FR-C22–FR-C24) are not built.
 
 | I want to change | Files | Tests | What can break |
 |---|---|---|---|
 | A station field on the wire | `StationService.view`, `contracts/openapi/tivnox-v1.yaml` `StationView`, `tivnox-console/src/lib/types.ts` | `gradlew test`, `npm test` in `tivnox-console` | Master grid, detail timers, live `station.updated` |
 | A REST path or body | The controller, `contracts/openapi/tivnox-v1.yaml`, `tivnox-console/src/lib/api.ts` | Server test for that phase, Playwright if the screen uses it | Console calls and CSRF (`X-Tivnox-Request` on refresh and logout) |
 | Validation errors or login rate limit | `ApiExceptionHandler`, `LoginRateLimiter`, Console forms | `Phase2IdentityTest`, pairing and password Vitest | Problem JSON may include `errors` and `retry_after`. Login still uses one generic message |
-| A command type | `SessionService`, `CommandService`, device payload maps, simulator `Engine.apply` | `Phase4SessionTest`, `SessionStateMachineTest` | Ack, retry, console pending state |
+| A command type | `SessionService`, `CommandService`, device payload maps, simulator `Engine.apply` | `Phase4SessionTest`, `Phase22ReleasedTest`, `SessionStateMachineTest` | Ack, retry, console pending state. `RELEASE` rejected by an older TV returns the station to LOCKED |
+| Last commanded idle state | `stations.commanded_state` (V6), `StationService.view`, `SessionService.snapshot` | `Phase3ChannelTest`, `Phase22ReleasedTest` | hello_ack `state` / `commanded_state`, Console Released chip |
+| Device health | `devices.health_json` (V6), `DeviceSocketHandler` event branch, Console `StationDetail` | `Phase22ReleasedTest` | Setup Check failures on the station sheet |
 | A protocol message | `contracts/device-protocol/v1/`, `DeviceSocketHandler`, `tivnox-simulator/simulator.ts`, `tivnox-display/engine` `Protocol.kt`, `DeviceConnection` | `ContractSchemaTest`, `ProtocolContractTest`, `Phase4SessionTest` | Pairing, hello, ack. Unknown fields are rejected |
 | Default paid or grace time | `SessionLimits`, tenant `default_grace_minutes`, Console presets in `StationDetail.tsx` | `SessionStateMachineTest`, settings tests in `Phase2IdentityTest` | Start and extend ranges (1–720 paid, 0–60 grace) |
 | Time compression | `TimeScale`, `TIVNOX_TIME_SCALE`, `application.yml` | `TimeScaleTest`, `TimeScaleDefaultTest` | Session length. Tests that need 1 min = 1 sec set `tivnox.session.time-scale=60` |
 | A user-facing Console string | `tivnox-console/src/lib/strings.ts` only | `npm test` | Every screen. Do not hard-code a new sentence in a component |
 | A role permission | `SecurityConfig` matchers, then the Console `me.role` checks | `Phase2IdentityTest` | Staff must not pair, rename, unlink, or open staff/audit/settings |
-| A migration | New `V5__….sql` only. Do not edit V1–V4 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
+| A migration | New `V7__….sql` only. Do not edit V1–V6 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
 | Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |
 | TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
-| Console 401 retry or pending command | `api.ts` refresh single-flight, `StationDetail.tsx` pending timeout, `Shell.tsx` reconnect | `refresh-race.test.ts`, `pending.test.ts`, Playwright happy path | Lock now stays disabled if pending never clears; reuse of a rotated refresh token logs the owner out |
+| Console 401 retry or pending command | `api.ts` refresh single-flight, `StationDetail.tsx` pending timeout and station refetch, `Shell.tsx` reconnect and `command.result` | `refresh-race.test.ts`, `pending.test.ts`, Playwright happy path | A stale `pending_command` keeps Release disabled; reuse of a rotated refresh token logs the owner out |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |
 | Scheduler poll | `TIVNOX_SCHEDULER_POLL_SECONDS`, `SessionJobs`, `CommandJobs`, `db-scheduler.polling-interval` | `SchedulerPollTest`, `SessionEngineTest` | Server mirror delay. The TV timer uses absolute deadlines and does not wait for this poll |
 | Refresh cookie | `AuthService.cookie` name `tivnox_refresh`, path `/api/v1/auth` | `Phase2IdentityTest`, `src/test/token.test.ts` | Login on `http://localhost:5173` only. CORS default is that origin |
@@ -47,9 +49,9 @@ Simulator, from `tivnox-simulator`, needs `TIVNOX_EMAIL`, `TIVNOX_PASSWORD`, and
 
 Display, from `tivnox-display`, `GRADLE_USER_HOME=D:\gradle`, `ANDROID_HOME` pointing at the installed SDK (`C:\Users\Admin\AppData\Local\Android\Sdk` on this machine):
 
-`.\gradlew.bat :engine:test` · `.\gradlew.bat :app:assembleDebug` · `.\gradlew.bat :app:assembleRelease`
+`.\gradlew.bat :engine:test` · `.\gradlew.bat :app:assembleStagingDebug` · `.\gradlew.bat :app:assembleProductionRelease`
 
-Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `TIVNOX_RELEASE_KEY_ALIAS`, `TIVNOX_RELEASE_KEY_PASSWORD`. Without them the release APK is unsigned. Do not commit a keystore. `local.properties` is local only.
+Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `TIVNOX_RELEASE_KEY_ALIAS`, `TIVNOX_RELEASE_KEY_PASSWORD` from Gradle properties or the environment. Server URL is `TIVNOX_SERVER_URL`. Without signing values the release APK is unsigned. Do not commit a keystore. `local.properties` is local only. Install steps: `docs/tv-install.md`.
 
 ## Config
 

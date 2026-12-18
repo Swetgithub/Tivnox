@@ -4,7 +4,7 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 
 | Requirement | Phase | Verified by | Code | Test |
 |---|---|---|---|---|
-| FR-C01 default locked | 4, 5 | AT-01, AT-04 | `SessionStateMachine`, `SessionEngine` | Server tests plus `SessionEngineTest`. The TV screen is not verified on a device |
+| FR-C01 default locked | 4, 5 | AT-01, AT-04 | Superseded by FR-C17. Session end still locks | Server tests plus `SessionEngineTest`. The TV screen is not verified on a device |
 | FR-C02 lock now | 4, 6 | AT-11, console E2E | `SessionService.lock`, `StationDetail` | `Phase4SessionTest`. Playwright `e2e/happy-path.spec.ts` locked a paired simulator |
 | FR-C03 owner starts session (paid + extra) | 4, 6 | AT-01 | `SessionService.start` | `Phase4SessionTest`, simulator `normal` |
 | FR-C04 3-2-1 then unlock, timer hidden | 5 | AT-01, device matrix | `SessionEngine.countdownLabel`, `DisplayService` | `SessionEngineTest` on the JVM. Overlay on a TV is PENDING |
@@ -19,12 +19,12 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 | FR-C13 login/logout, master grid, details | 2, 6 | console E2E | `AuthController`, `tivnox-console/src` | `Phase2IdentityTest`. Playwright happy path 1 passed on 2026-12-18, including Lock now after Extend. Vitest 15 passed |
 | FR-C14 "No device connected" | 6 | console tests | `src/lib/stations.ts`, `StatusChip` | `src/test/stations.test.ts`, `src/test/chip.test.tsx` |
 | FR-C15 multi-tenant | 1, 2, 3 | AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql`, `TenancyDataConfig` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` (session rows, commands, and console events) |
-| FR-C16 light and fast TV app | 5 | 13.8 budgets, AT-02 | `tivnox-display` release APK | Release APK 505653 bytes, unsigned. Idle memory and CPU are unverified |
-| FR-C17 TV not locked by default; app locks when session time ends | 22 | owner decision 2026-12-18 | — | Text only. Code still follows FR-C01 until a later implementation task |
-| FR-C18 RELEASED: normal TV, connected, Online | 22 | owner decision 2026-12-18 | — | Not built |
-| FR-C19 Lock now, Release, Start from LOCKED or RELEASED, Extend | 22 | owner decision 2026-12-18 | — | Lock now, Start, Extend exist. Release is not built |
-| FR-C20 boot resumes last commanded state; hello_ack carries it | 22 | owner decision 2026-12-18 | — | Not built. Current boot locks when there is no snapshot |
-| FR-C21 local release: Back ×5 in 5 s after 30 s offline; 30 min; audit `local_release` | 22 | owner decision 2026-12-18 | — | Not built |
+| FR-C16 light and fast TV app | 5 | 13.8 budgets, AT-02 | `tivnox-display` release APK | Production release APK 527117 bytes, unsigned. Idle memory and CPU are unverified |
+| FR-C17 TV not locked by default; app locks when session time ends | 22 | owner decision 2026-12-18 | `SessionEngine.tick`, `SessionService` complete | `SessionEngineTest`, `Phase22ReleasedTest`. Not a real TV |
+| FR-C18 RELEASED: normal TV, connected, Online | 22 | owner decision 2026-12-18 | `SessionService.release`, `StationService.view`, Display `RELEASED` render | `Phase22ReleasedTest`, Console chip tests. TV picture UNVERIFIED |
+| FR-C19 Lock now, Release, Start from LOCKED or RELEASED, Extend | 22 | owner decision 2026-12-18 | `SessionController`, `StationDetail` | `Phase22ReleasedTest`. Playwright happy path: Release, Lock now, Start from Released. Not a real TV |
+| FR-C20 boot resumes last commanded state; hello_ack carries it | 22 | owner decision 2026-12-18 | `stations.commanded_state`, `SessionEngine.boot`, `hello_ack` | `SessionEngineTest` boot rows, simulator `released-boot`. Real TV boot UNVERIFIED |
+| FR-C21 local release: Back ×5 in 5 s after 30 s offline; 30 min; audit `local_release` | 22 | owner decision 2026-12-18 | `LocalRelease`, `DeviceSocketHandler`, audit `LOCAL_RELEASE` | `LocalReleaseTest`, `Phase22ReleasedTest`, simulator `offline-local-release`. Remote keys on a TV UNVERIFIED |
 | FR-C22 invite-only; roles PLATFORM_ADMIN, OWNER, STAFF | 22 | owner decision 2026-12-18 | — | Not built. Today: operator CLI, OWNER, STAFF |
 | FR-C23 platform admin invite, max_stations, valid_until, suspend, ledger, TOTP, EmailSender | 22 | owner decision 2026-12-18 | — | Not built |
 | FR-C24 plan expiry reminders, grace, SUBSCRIPTION_INACTIVE | 22 | owner decision 2026-12-18 | — | Not built |

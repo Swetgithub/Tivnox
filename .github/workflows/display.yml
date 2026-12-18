@@ -36,5 +36,5 @@ jobs:
         run: |
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleStagingDebug :app:assembleProductionRelease --no-daemon
 # This job was not executed on 2026-12-12. The runner must already have platforms android-36 and build-tools 36, or setup-android must install them. Do not commit a keystore. Empty signing secrets produce an unsigned release APK.

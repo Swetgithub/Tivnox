@@ -34,3 +34,6 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-28 | `TIVNOX_TIME_SCALE` default 1 means real time. Compression is explicit. Scale 60 makes one paid minute last one second for simulator and Playwright. A profile never turns compression on. The API still takes minutes. |
 | A-29 | Only `SESSION_START` expires, at `start_at` plus 30 seconds (A-08). `LOCK_NOW` and `SESSION_EXTEND` stay pending until the device acknowledges them. |
 | A-30 | The same idempotency key returns the original command and does not apply a different body. |
+| A-31 | Existing stations keep `commanded_state` LOCKED on the V6 upgrade so a running parlor does not unlock. Newly paired stations are RELEASED (FR-C20). |
+| A-32 | If an older Display rejects `RELEASE`, the server sets the station back to LOCKED and the Console shows the rejection. |
+| A-33 | Local-release constants live only in `LocalReleaseRules.kt`: Back ×5 in 5 s, offline 30 s, release 30 min. |

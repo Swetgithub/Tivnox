@@ -40,3 +40,12 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] Phase 6 Console (FR-C13, FR-C14, §12). `tivnox-console`. Vitest 6 passed. Playwright happy path 1 passed. See `docs/phase-6-report.md`. No automated WCAG scanner. 2FA screen waits for Phase 7.
 - [x] Phase 7 Hardening that needs no physical TV. TOTP, security review, simulator load (80 devices, 20 ms), kiosk receiver unverified, signing docs, backup script not run (`pg_dump` missing). See `docs/phase-7-report.md`.
 - [x] Phase 8 pilot files only. Dockerfile checked, workflows added, `infra/deploy` and `docs/runbook.md` written. Not deployed. Workflows were not executed. Docker is not installed here, so the image was not built.
+
+## v1.1 Section 22
+
+- [x] FR-C17–FR-C19 RELEASED, Release, Lock now in any state, Start from LOCKED or RELEASED. V6 migration. Older Display REJECTED RELEASE returns the station to LOCKED.
+- [x] FR-C20 boot table, persist last state and deadlines, hello_ack commanded state, Setup Check, device health. Real-TV boot UNVERIFIED.
+- [x] FR-C21 local release by Back ×5 while locked and offline. Constants in `LocalReleaseRules.kt`. Audit `LOCAL_RELEASE`. Remote keys UNVERIFIED.
+- [x] Staging and production flavors, configurable server URL, unsigned universal APK names, `docs/tv-install.md`.
+- [ ] FR-C22–FR-C24 invite-only access and plan expiry. Not built.
+
