@@ -10,13 +10,13 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 | FR-C04 3-2-1 then unlock, timer hidden | 5 | AT-01, device matrix | `SessionEngine.countdownLabel`, `DisplayService` | `SessionEngineTest` on the JVM. Overlay on a TV is PENDING |
 | FR-C05 warning + background extra time | 5 | AT-01 | `DisplayService` grace branch, `SessionEngine.tick` | `SessionEngineTest`. Popup on a TV is PENDING |
 | FR-C06 Time is over then lock | 5 | AT-01 | `SessionEngine.tick` EXPIRED for 10s | `SessionEngineTest`. Not a real TV |
-| FR-C07 60+10 reference | 4, 5 | AT-01 | `Deadlines`, `SessionStateMachine` | `SessionStateMachineTest` (3600s + 600s). Simulator uses the compressed scale |
+| FR-C07 60+10 reference | 4, 5 | AT-01 | `Deadlines`, `SessionStateMachine`, `TimeScale` | `SessionStateMachineTest` (3600s + 600s). Compression only when `TIVNOX_TIME_SCALE` is not 1 |
 | FR-C08 local fail-closed timing | 5 | AT-02, 03, 13, 15 | `SessionEngine`, `FileStateStore` | `SessionEngineTest` including clock-backwards. Simulator still covers the server. Not a real TV |
 | FR-C09 customer cannot exit | 7 | device matrix, 13.7 | — | — |
 | FR-C10 pair once, survive reboot, no logout | 3, 5 | AT-03, AT-12 | `DeviceService`, `DeviceSocketHandler` | `Phase3ChannelTest` (server token survives reconnect and unlink). Reboot of a real TV is not verified |
 | FR-C11 6-digit pairing | 3, 5, 6 | AT-09, AT-12 | `V3__stations_devices.sql`, `PairingController` | `Phase3ChannelTest` |
 | FR-C12 unique name, no MAC | 3 | pairing tests | `StationNames`, `stations_tenant_name_uidx` | `Phase3ChannelTest` |
-| FR-C13 login/logout, master grid, details | 2, 6 | console E2E | `AuthController`, `tivnox-console/src` | `Phase2IdentityTest`. Playwright happy path. Vitest chip and token tests |
+| FR-C13 login/logout, master grid, details | 2, 6 | console E2E | `AuthController`, `tivnox-console/src` | `Phase2IdentityTest`. Playwright happy path 1 passed on 2026-12-18, including Lock now after Extend. Vitest 15 passed |
 | FR-C14 "No device connected" | 6 | console tests | `src/lib/stations.ts`, `StatusChip` | `src/test/stations.test.ts`, `src/test/chip.test.tsx` |
 | FR-C15 multi-tenant | 1, 2, 3 | AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql`, `TenancyDataConfig` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` (session rows, commands, and console events) |
 | FR-C16 light and fast TV app | 5 | 13.8 budgets, AT-02 | `tivnox-display` release APK | Release APK 505653 bytes, unsigned. Idle memory and CPU are unverified |

@@ -55,7 +55,7 @@ Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `
 
 Server: `tivnox-server/src/main/resources/application.yml` plus `application-dev.yml`, `application-test.yml`, `application-prod.yml`.
 
-Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default).
+Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default), `TIVNOX_TIME_SCALE` (default 1), `TIVNOX_SCHEDULER_POLL_SECONDS` (default 5 prod, 1 dev and test).
 
 Time compression is `TIVNOX_TIME_SCALE` (property `tivnox.session.time-scale`, default 1). Scale 1 is real time: one Console minute lasts 60 seconds. Scale 60 makes one Console minute last 1 second. A Spring profile never turns compression on. When scale is not 1, `/api/v1/auth/me` returns `timeScale` and `secondsPerOwnerMinute`, and the Console shows a red banner `TEST MODE: 1 min = N sec`.
 

@@ -1,6 +1,6 @@
 # Development status
 
-- Spec: `Tivnox_MASTER_SPEC.md` v1.0, 1038 lines, Sections 0–21 and Appendices A–E.
+- Spec: `Tivnox_MASTER_SPEC.md` v1.0 plus Section 22 (2026-12-18), 1099 lines. Section 22 is text only; RELEASED and invite-only access are not built.
 - Sprint: server Phases 1–4 are done. Phase 6 Console, Phase 5 Display, and Phase 7 no-TV hardening are in the tree. Phase 8 files are written and not deployed. Phase 0 needs a physical TV.
 - JDK: Temurin 21.0.12.1. Docker: not installed. Tests use embedded PostgreSQL (A-21).
 - Phase 1: tests green locally (`gradlew test`, embedded PostgreSQL). CI workflow authored, not executed here.
@@ -10,6 +10,7 @@
 - Phase 6 Console: `tivnox-console` on branch `feature/remaining`. Vitest 6 passed. Playwright happy path 1 passed (2026-12-12). Server `gradlew test` after the dev embedded-Postgres hook: 25 passed, 0 failed.
 - Phase 5 Display: `tivnox-display`. Engine tests 16 passed (15 + 1) on 2026-12-12. Debug APK and unsigned minified release APK built. No device test. See `docs/phase-5-report.md` and `docs/tv-compatibility.md`.
 - Phase 7: TOTP, HSTS-on-prod, security review, load of 80 simulator devices at 20 ms command ack, kiosk receiver (unverified), signing and backup docs. See `docs/phase-7-report.md`.
-- Next: Phase 8 files are written and not deployed. Real TVs are not verified.
+- 2026-12-18 bug pass: `gradlew test` 38 passed, 0 failed. Console Vitest 15 passed. Playwright happy path 1 passed. Time scale default 1. Scheduler poll default 5 prod / 1 dev and test.
+- Next: implement Section 22 when asked. Deployment needs approval. Real TVs are not verified.
 - Contradictions kept in view: §0.2 ranks Section 2 over Appendix A, but Appendix A says the appendix wins; §3 labels A-01 an open question while §20 decides it; Phase 3's definition of done requires a simulator that §14.1 places in Phase 4.
 - Real-TV behaviour is not verified.

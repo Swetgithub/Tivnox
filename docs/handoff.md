@@ -2,8 +2,9 @@
 
 - Engineering charter is in `AGENTS.md`.
 - Spec Section 22 records owner decisions of 2026-12-18 (FR-C17–FR-C24). Text only. Code is unchanged for those IDs.
-- B1: time compression is `TIVNOX_TIME_SCALE`, default 1. Dev profile no longer turns minutes into seconds.
-- Bug-fix work B2–B8 follows.
+- B1–B8 are in the tree. Server `gradlew test`: 38 passed, 0 failed. Console Vitest: 15 passed. Playwright: 1 passed.
+- `TIVNOX_TIME_SCALE` default 1. Playwright and Phase 4 set 60. Banner when scale is not 1.
+- Section 22 is not implemented. Real TVs are not verified. Do not push.
 
 # Handoff (2026-12-12, after Phase 7)
 
