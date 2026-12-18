@@ -8,6 +8,7 @@ Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-
 |---|---|---|---|
 | A station field on the wire | `StationService.view`, `contracts/openapi/tivnox-v1.yaml` `StationView`, `tivnox-console/src/lib/types.ts` | `gradlew test`, `npm test` in `tivnox-console` | Master grid, detail timers, live `station.updated` |
 | A REST path or body | The controller, `contracts/openapi/tivnox-v1.yaml`, `tivnox-console/src/lib/api.ts` | Server test for that phase, Playwright if the screen uses it | Console calls and CSRF (`X-Tivnox-Request` on refresh and logout) |
+| Validation errors or login rate limit | `ApiExceptionHandler`, `LoginRateLimiter`, Console forms | `Phase2IdentityTest`, pairing and password Vitest | Problem JSON may include `errors` and `retry_after`. Login still uses one generic message |
 | A command type | `SessionService`, `CommandService`, device payload maps, simulator `Engine.apply` | `Phase4SessionTest`, `SessionStateMachineTest` | Ack, retry, console pending state |
 | A protocol message | `contracts/device-protocol/v1/`, `DeviceSocketHandler`, `tivnox-simulator/simulator.ts`, `tivnox-display/engine` `Protocol.kt`, `DeviceConnection` | `ContractSchemaTest`, `ProtocolContractTest`, `Phase4SessionTest` | Pairing, hello, ack. Unknown fields are rejected |
 | Default paid or grace time | `SessionLimits`, tenant `default_grace_minutes`, Console presets in `StationDetail.tsx` | `SessionStateMachineTest`, settings tests in `Phase2IdentityTest` | Start and extend ranges (1–720 paid, 0–60 grace) |

@@ -2,7 +2,8 @@ import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { api } from "../../lib/api";
+import { ApiError, api } from "../../lib/api";
+import { passwordRuleState } from "../../lib/passwordRules";
 import { t } from "../../lib/strings";
 import { setAccessToken } from "../../lib/token";
 import { useMe } from "../auth/session";
@@ -26,6 +27,7 @@ export function AccountPage() {
       void navigate("/login");
     },
   });
+  const newPasswordRules = passwordRuleState(newPassword);
   const saveSettings = useMutation({
     mutationFn: () =>
       api.patchSettings({
@@ -52,8 +54,19 @@ export function AccountPage() {
           <input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
         </div>
         <p className="muted text-sm">{t.passwordPolicy}</p>
-        {password.isError ? <p role="alert">{t.genericError}</p> : null}
-        <button className="btn" type="submit" disabled={password.isPending || newPassword.length < 12}>{t.changePassword}</button>
+        {newPasswordRules.filled ? (
+          <p className="text-sm" role="status">{newPasswordRules.lengthOk ? t.passwordRuleLength : t.passwordTooShort}</p>
+        ) : null}
+        {password.isError ? (
+          <p role="alert">
+            {password.error instanceof ApiError && password.error.fieldErrors.newPassword
+              ? password.error.fieldErrors.newPassword
+              : password.error instanceof ApiError && password.error.code === "VALIDATION"
+                ? t.passwordPolicy
+                : t.genericError}
+          </p>
+        ) : null}
+        <button className="btn" type="submit" disabled={password.isPending || !newPasswordRules.lengthOk}>{t.changePassword}</button>
       </form>
       <section className="panel rounded-2xl p-4">
         <h3>{t.twoFactorTitle}</h3>

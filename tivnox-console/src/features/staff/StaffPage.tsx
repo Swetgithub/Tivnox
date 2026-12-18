@@ -2,7 +2,8 @@ import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StateBlock } from "../../components/ui";
-import { api } from "../../lib/api";
+import { ApiError, api } from "../../lib/api";
+import { passwordRuleState } from "../../lib/passwordRules";
 import { t } from "../../lib/strings";
 import { useMe } from "../auth/session";
 
@@ -54,9 +55,22 @@ export function StaffPage() {
           <input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </div>
         <p className="muted text-sm">{t.passwordPolicy}</p>
-        {create.isError ? <p role="alert">{t.genericError}</p> : null}
+        {passwordRuleState(password).filled ? (
+          <p className="text-sm" role="status">
+            {passwordRuleState(password).lengthOk ? t.passwordRuleLength : t.passwordTooShort}
+          </p>
+        ) : null}
+        {create.isError ? (
+          <p role="alert">
+            {create.error instanceof ApiError && create.error.fieldErrors.password
+              ? create.error.fieldErrors.password
+              : create.error instanceof ApiError && create.error.code === "VALIDATION"
+                ? t.passwordPolicy
+                : t.genericError}
+          </p>
+        ) : null}
         {notice ? <p role="status">{notice}</p> : null}
-        <button className="btn" type="submit" disabled={create.isPending}>{t.staffAdd}</button>
+        <button className="btn" type="submit" disabled={create.isPending || !passwordRuleState(password).lengthOk}>{t.staffAdd}</button>
       </form>
       {staff.data.items.length === 0 ? <p className="muted">{t.staffEmpty}</p> : null}
       <ul className="space-y-3">

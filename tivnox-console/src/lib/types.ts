@@ -61,6 +61,8 @@ export type Problem = {
   status?: number;
   detail?: string;
   code?: string;
+  errors?: Record<string, string>;
+  retry_after?: number;
 };
 
 export type TokenResponse = {

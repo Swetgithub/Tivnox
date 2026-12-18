@@ -1,6 +1,5 @@
 package com.tivnox.server.identity;
 
-import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
@@ -32,7 +31,7 @@ public class LoginRateLimiter {
     public void before(String ip, String email) {
         int worst = Math.max(count(key("ip", ip)), count(key("email", email)));
         if (worst >= maxAttempts) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many attempts.");
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many attempts.", retryAfter(ip, email));
         }
         if (delayMs > 0 && worst > 0) {
             try {
@@ -55,6 +54,23 @@ public class LoginRateLimiter {
 
     public void reset() {
         failures.clear();
+    }
+
+    int retryAfter(String ip, String email) {
+        long now = System.currentTimeMillis();
+        long oldest = Math.min(oldest(key("ip", ip), now), oldest(key("email", email), now));
+        long waitMs = oldest + windowSeconds * 1000 - now;
+        return (int) Math.max(1, Math.ceil(waitMs / 1000.0));
+    }
+
+    private long oldest(String key, long now) {
+        Deque<Long> deque = failures.get(key);
+        if (deque == null) {
+            return now;
+        }
+        prune(deque, now);
+        Long first = deque.peekFirst();
+        return first == null ? now : first;
     }
 
     private int count(String key) {

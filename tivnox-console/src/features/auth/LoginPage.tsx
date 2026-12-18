@@ -1,6 +1,6 @@
 import * as Label from "@radix-ui/react-label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
@@ -23,6 +23,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const [error, setError] = useState("");
   const [needsTotp, setNeedsTotp] = useState(false);
+  const [waitSeconds, setWaitSeconds] = useState(0);
   const form = useForm<LoginValues>({
     defaultValues: { email: "", password: "" },
     resolver: zodResolver(schema),
@@ -42,12 +43,37 @@ export function LoginPage() {
         return;
       }
       if (reason instanceof ApiError && (reason.status === 429 || reason.code === "RATE_LIMITED")) {
-        setError(t.rateLimited);
+        const seconds = reason.retryAfter ?? 60;
+        setWaitSeconds(seconds);
+        setError(t.rateLimitedWait.replace("{n}", String(seconds)));
         return;
       }
-      setError(t.loginError);
+      if (reason instanceof ApiError && reason.fieldErrors.email) {
+        form.setError("email", { message: t.loginError });
+      }
+      setError(t.loginBanner);
     },
   });
+
+  useEffect(() => {
+    if (waitSeconds <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setWaitSeconds((current) => {
+        const next = current - 1;
+        if (next <= 0) {
+          setError("");
+          return 0;
+        }
+        setError(t.rateLimitedWait.replace("{n}", String(next)));
+        return next;
+      });
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [waitSeconds]);
+
+  const blocked = login.isPending || waitSeconds > 0;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
@@ -58,10 +84,12 @@ export function LoginPage() {
         <div className="field">
           <Label.Root htmlFor="email">{t.email}</Label.Root>
           <input id="email" type="email" autoComplete="username" {...form.register("email")} />
+          {form.formState.errors.email ? <p className="text-sm" role="alert">{form.formState.errors.email.message}</p> : null}
         </div>
         <div className="field">
           <Label.Root htmlFor="password">{t.password}</Label.Root>
           <input id="password" type="password" autoComplete="current-password" {...form.register("password")} />
+          {form.formState.errors.password ? <p className="text-sm" role="alert">{form.formState.errors.password.message}</p> : null}
         </div>
         {needsTotp ? (
           <div className="field">
@@ -69,8 +97,12 @@ export function LoginPage() {
             <input id="totp" inputMode="numeric" autoComplete="one-time-code" {...form.register("totp")} />
           </div>
         ) : null}
-        {error ? <p role="alert">{error}</p> : null}
-        <button className="btn w-full" type="submit" disabled={login.isPending}>
+        {error ? (
+          <p className="banner px-4 py-3 text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button className="btn w-full" type="submit" disabled={blocked}>
           {login.isPending ? t.signingIn : t.signIn}
         </button>
       </form>

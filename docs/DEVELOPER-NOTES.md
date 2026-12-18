@@ -12,7 +12,7 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 ### Identity
 
-`AuthService.login` looks up the user with `tivnox_lookup_user_by_email` (security definer, before a tenant is known). Failures return `AUTH_FAILED` with the same text whether the email exists. `issue` stores only the SHA-256 of the refresh token. Reuse of a revoked token revokes the family. `requireBrowser` on refresh and logout demands header `X-Tivnox-Request: 1` and an `Origin` in `tivnox.cors.allowed-origins`.
+`AuthService.login` looks up the user with `tivnox_lookup_user_by_email` (security definer, before a tenant is known). Failures return `AUTH_FAILED` with the same text whether the email exists. Rate limit returns `RATE_LIMITED` plus `Retry-After` and `retry_after`. Bean-validation failures include an `errors` map. `issue` stores only the SHA-256 of the refresh token. Reuse of a revoked token revokes the family. `requireBrowser` on refresh and logout demands header `X-Tivnox-Request: 1` and an `Origin` in `tivnox.cors.allowed-origins`.
 
 `AuthController` returns `access_token`, `token_type`, `expires_in`. Cookie name `tivnox_refresh`, HttpOnly, Secure, SameSite=Strict, path `/api/v1/auth`.
 

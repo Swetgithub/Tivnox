@@ -260,6 +260,8 @@ components:
         status: { type: integer }
         detail: { type: string }
         code: { type: string }
+        errors: { type: object, additionalProperties: { type: string } }
+        retry_after: { type: integer }
     StationView:
       type: object
       required: [id, name, control_mode, control_level, view_state, session, pending_command, server_time]

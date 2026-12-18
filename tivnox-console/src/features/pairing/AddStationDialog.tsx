@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError, api, messageFor } from "../../lib/api";
 import { zodResolver } from "../../lib/form";
+import { digitsOnly, pairingCodeError } from "../../lib/pairingCode";
 import { nextStationName } from "../../lib/stations";
 import { t } from "../../lib/strings";
 import type { StationView } from "../../lib/types";
@@ -47,7 +48,19 @@ export function AddStationDialog({
       setDone(true);
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
     },
+    onError: (reason) => {
+      if (reason instanceof ApiError) {
+        if (reason.fieldErrors.code) {
+          form.setError("code", { message: t.pairingCodeInvalid });
+        }
+        if (reason.fieldErrors.name) {
+          form.setError("name", { message: reason.fieldErrors.name });
+        }
+      }
+    },
   });
+  const codeValue = form.watch("code");
+  const liveCodeError = pairingCodeError(codeValue);
 
   return (
     <Dialog.Root
@@ -73,7 +86,22 @@ export function AddStationDialog({
             <form className="mt-4 space-y-4" onSubmit={form.handleSubmit((values) => mutation.mutate(values))}>
               <div className="field">
                 <Label.Root htmlFor="pair-code">{t.pairingCode}</Label.Root>
-                <input id="pair-code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" {...form.register("code")} />
+                <input
+                  id="pair-code"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  value={codeValue}
+                  onChange={(event) => form.setValue("code", digitsOnly(event.target.value), { shouldValidate: true })}
+                  onPaste={(event) => {
+                    event.preventDefault();
+                    form.setValue("code", digitsOnly(event.clipboardData.getData("text")), { shouldValidate: true });
+                  }}
+                />
+                {liveCodeError || form.formState.errors.code ? (
+                  <p className="text-sm" role="alert">{liveCodeError ?? form.formState.errors.code?.message}</p>
+                ) : null}
               </div>
               <div className="field">
                 <Label.Root htmlFor="pair-name">{t.stationName}</Label.Root>
@@ -97,7 +125,7 @@ export function AddStationDialog({
                 <Dialog.Close className="btn secondary" type="button">
                   {t.cancel}
                 </Dialog.Close>
-                <button className="btn" type="submit" disabled={mutation.isPending}>
+                <button className="btn" type="submit" disabled={mutation.isPending || digitsOnly(codeValue).length !== 6}>
                   {mutation.isPending ? t.pairing : t.pair}
                 </button>
               </div>

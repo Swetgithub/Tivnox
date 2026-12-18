@@ -18,11 +18,15 @@ const base = import.meta.env.VITE_API_BASE ?? "";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly fieldErrors: Record<string, string>;
+  readonly retryAfter: number | null;
 
-  constructor(status: number, code: string, detail: string) {
+  constructor(status: number, code: string, detail: string, fieldErrors: Record<string, string> = {}, retryAfter: number | null = null) {
     super(detail);
     this.status = status;
     this.code = code;
+    this.fieldErrors = fieldErrors;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -108,7 +112,9 @@ async function problem(response: Response): Promise<ApiError> {
   } catch {
     body = {};
   }
-  return new ApiError(response.status, body.code ?? "UNKNOWN", body.detail ?? "");
+  const retryHeader = response.headers.get("Retry-After");
+  const retryAfter = body.retry_after ?? (retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : null);
+  return new ApiError(response.status, body.code ?? "UNKNOWN", body.detail ?? "", body.errors ?? {}, retryAfter);
 }
 
 async function ok<T>(response: Response): Promise<T> {
