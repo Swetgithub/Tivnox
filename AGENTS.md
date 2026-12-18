@@ -32,3 +32,15 @@ One phase at a time. Done means that phase's Section 18 definition of done and g
 ## Token discipline
 
 Do not paste the spec into chat. Read only the spec-index lines for the current phase. Read only the tail of long command output.
+
+## Engineering charter
+
+1. Customer first: picture the owner at the counter with a customer waiting. Every screen is obvious without explanation.
+2. Never break a running station. Changes are additive and backward compatible (database, REST API, device protocol v1). A TV on an older app must keep working against the new server.
+3. Fail closed for locking, fail loud for errors: no silent failures; every error shows a clear message and is logged with the correlation id.
+4. Time is computed in one place (the server) and tested with table-driven cases.
+5. Simple beats clever. Smallest change that fixes the root cause. No new library without an ADR.
+6. Prove it: every bug fix gets a failing test first, then the fix.
+7. Be honest: never claim device behaviour is verified without a real device.
+8. Leave the docs better: update CHANGE-MAP, DEVELOPER-NOTES, handoff and traceability after each task.
+9. Two-way doors fast, one-way doors slow: ask before changing an applied migration, the device protocol contract or a security rule.
