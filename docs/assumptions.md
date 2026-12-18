@@ -25,7 +25,7 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-19 | Sessions and audit are kept. No purge job. |
 | A-20 | Console is an installable online-only PWA. Out of this sprint. |
 | A-21 | Embedded PostgreSQL locally (`io.zonky.test:embedded-postgres` 2.2.3). Testcontainers when `TIVNOX_PG_PROVIDER=testcontainers`. |
-| A-22 | Flyway uses `DB_MIGRATION_USER` (table owner). The app uses `DB_USER` = `tivnox_app`. Section 11.4 names one DB user; Section 6.2 forbids that user from owning tables. |
+| A-22 | Flyway uses `DB_MIGRATION_USER` (table owner). The app uses `DB_USER` = `tivnox_app`. Section 11.4 names one DB user; Section 6.2 forbids that user from owning tables. The migration role is `BYPASSRLS` because `FORCE ROW LEVEL SECURITY` applies to the table owner (ADR 0012). `tivnox_app` stays `NOBYPASSRLS`. |
 | A-23 | `refresh_tokens` has `tenant_id` so Section 6.1 RLS applies. Section 6.3's column sketch omitted it. |
 | A-24 | Tenant settings `final_warning_enabled` and `default_grace_minutes` are columns on `tenants`. Section 6.3 has no settings table. |
 | A-25 | `started_by` in the station view is the acting user's email. Section 6.3 has no display-name column. |

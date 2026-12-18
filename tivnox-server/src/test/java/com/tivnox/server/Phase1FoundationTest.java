@@ -60,6 +60,25 @@ class Phase1FoundationTest {
     }
 
     @Test
+    void migrationsRunAsTheOwnerAndTheAppRoleCannotBypassRowSecurity() {
+        String owner = new JdbcTemplate(adminDataSource).queryForObject("select current_user", String.class);
+        Boolean ownerSuper = new JdbcTemplate(adminDataSource).queryForObject(
+                "select rolsuper from pg_roles where rolname = current_user", Boolean.class);
+        Boolean ownerBypass = new JdbcTemplate(adminDataSource).queryForObject(
+                "select rolbypassrls from pg_roles where rolname = current_user", Boolean.class);
+        Boolean appBypass = jdbc.queryForObject(
+                "select rolbypassrls from pg_roles where rolname = current_user", Boolean.class);
+        Integer platformTenants = new JdbcTemplate(adminDataSource).queryForObject(
+                "select count(*) from tenants where id = '11111111-1111-4111-8111-111111111111'", Integer.class);
+
+        assertThat(owner).isEqualTo("tivnox_owner");
+        assertThat(ownerSuper).isFalse();
+        assertThat(ownerBypass).isTrue();
+        assertThat(appBypass).isFalse();
+        assertThat(platformTenants).isEqualTo(1);
+    }
+
+    @Test
     void modulithBoundariesHold() {
         org.springframework.modulith.core.ApplicationModules.of(TivnoxServerApplication.class).verify();
     }
