@@ -17,4 +17,4 @@ jobs:
         working-directory: tivnox-server
         env:
           TIVNOX_PG_PROVIDER: testcontainers
-        run: ./gradlew test --no-daemon
+        run: chmod +x gradlew && ./gradlew test --no-daemon
