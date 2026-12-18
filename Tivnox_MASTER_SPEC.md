@@ -1036,3 +1036,64 @@ tivnox/
 │   └── adr/                       # one short file per significant decision
 └── .github/workflows/
 ```
+
+---
+
+## 22. v1.1 amendments (owner decisions, 2026-12-18)
+
+This section supersedes earlier sections where they conflict, including **FR-C01** and **Appendix A**. Phase 2 (deployment) is outside this amendment. Requirement IDs below are new. Existing IDs stay in the document; where they conflict, this section wins.
+
+### 22.1 Default station behaviour (supersedes FR-C01)
+
+| ID | Requirement |
+|---|---|
+| **FR-C17** | A TV is **not locked by default**. The Display app's own duty is to lock automatically when a session's time ends. The admin decides everything else. |
+
+After a session ends, the station still locks (the app's duty). An idle station that the admin has not locked is not required to start locked.
+
+### 22.2 RELEASED
+
+| ID | Requirement |
+|---|---|
+| **FR-C18** | New station state **RELEASED**: the TV behaves as a normal TV (no overlay, sound on, no timer) but stays connected and shows **Online**. |
+
+### 22.3 Admin actions per station
+
+| ID | Requirement |
+|---|---|
+| **FR-C19** | Per station the admin can: **Lock now** (works in any state, independent of sessions), **Release**, **Start session** (from LOCKED or RELEASED), **Extend**. |
+
+Lock now still works in any state (FR-C02). Start is allowed from LOCKED or RELEASED.
+
+### 22.4 Boot rule
+
+| ID | Requirement |
+|---|---|
+| **FR-C20** | On boot the TV resumes the state it had when it went off. The server keeps each station's last commanded state and returns it in `hello_ack`; the TV converges to it. A customer must not escape a lock by power-cycling the TV. |
+
+| Was | After boot |
+|---|---|
+| RELEASED | RELEASED |
+| LOCKED or time over | LOCKED |
+| Session running with time left | Resume the session. Time keeps running while the TV is off |
+| Session already expired | LOCKED |
+| Newly paired | RELEASED |
+
+### 22.5 Local release by remote key
+
+| ID | Requirement |
+|---|---|
+| **FR-C21** | While the lock overlay is shown, Back pressed 5 times within 5 seconds releases the TV **only** when it has been offline from the server for at least 30 seconds. The release lasts 30 minutes, then the TV locks again if still offline. No on-screen hint. The TV logs it and sends event `local_release` to the server on reconnect. The Console shows it in the audit log. |
+
+### 22.6 Invite-only access
+
+| ID | Requirement |
+|---|---|
+| **FR-C22** | Access is invite-only. No public signup. Roles: `PLATFORM_ADMIN`, `OWNER`, `STAFF`. |
+| **FR-C23** | The platform admin invites owners by email, sets `max_stations` and `valid_until`, can suspend or reactivate, and keeps a manual payment ledger. No payment gateway in v1. `PLATFORM_ADMIN` requires TOTP 2FA. Email goes through an `EmailSender` port with an SMTP adapter. No SMS in v1. |
+
+### 22.7 Plan expiry
+
+| ID | Requirement |
+|---|---|
+| **FR-C24** | Reminders start 2 days before `valid_until` (banner and email). After `valid_until` there is a grace period (default 3 days, configurable). After grace, new sessions and new pairings are rejected with code `SUBSCRIPTION_INACTIVE`. Running sessions finish. Stations then stay LOCKED. |

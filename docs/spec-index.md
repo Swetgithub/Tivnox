@@ -1,6 +1,6 @@
 # Spec index
 
-Source: `Tivnox_MASTER_SPEC.md` (1038 lines). Ranges are inclusive, from each heading through the line before the next heading of the same level. Every phase read includes Sections 0, 2, and 20.
+Source: `Tivnox_MASTER_SPEC.md` (1099 lines). Ranges are inclusive, from each heading through the line before the next heading of the same level. Every phase read includes Sections 0, 2, and 20. Section 22 (v1.1 amendments, 2026-12-18) supersedes earlier sections where they conflict, including FR-C01 and Appendix A.
 
 | Section | Lines |
 |---|---|
@@ -31,6 +31,7 @@ Source: `Tivnox_MASTER_SPEC.md` (1038 lines). Ranges are inclusive, from each he
 | Appendix C | 983–999 |
 | Appendix D | 1000–1018 |
 | Appendix E | 1019–1038 |
+| 22 | 1042–1099 |
 
 ## Phase 1 — Server foundation
 
@@ -49,3 +50,7 @@ Source: `Tivnox_MASTER_SPEC.md` (1038 lines). Ranges are inclusive, from each he
 0 (10–44), 2 (85–109), 7 (278–350), 8 (351–407), 9 (408–472), 10 (473–501), 11 (502–559), 14 (714–730), 16 (766–803), 18 (821–838), 20 (868–897).
 
 Phases 0, 5, 6, 7, and 8 are out of this server sprint. Phase 5 also reads Section 13 (631–713). Phase 6 also reads Section 12 (560–630).
+
+## v1.1 amendments (not implemented in this text-only step)
+
+Read Section 22 after the current phase sections. New IDs: FR-C17, FR-C18, FR-C19, FR-C20, FR-C21, FR-C22, FR-C23, FR-C24.

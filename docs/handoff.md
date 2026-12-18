@@ -1,3 +1,9 @@
+# Handoff (2026-12-18, charter and spec amendments)
+
+- Engineering charter is in `AGENTS.md`.
+- Spec Section 22 records owner decisions of 2026-12-18 (FR-C17–FR-C24). Text only. Code is unchanged for those IDs.
+- Bug-fix work B1–B8 follows.
+
 # Handoff (2026-12-12, after Phase 7)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.

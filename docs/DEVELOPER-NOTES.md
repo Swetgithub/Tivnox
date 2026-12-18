@@ -2,6 +2,8 @@
 
 Verified by reading the code on `feature/remaining` unless a line says unverified.
 
+Section 22 (2026-12-18) is the current product rule where it conflicts with FR-C01. Implementation of RELEASED, invite-only access, and plan expiry is not in this tree yet.
+
 ## Server
 
 JDBC only. `TenancyDataConfig` opens the app pool as `tivnox_app` and a second pool for Flyway. `RlsTransactionManager.prepareTransactionalConnection` runs `set_config('app.tenant_id', …, true)` on every transaction. Empty tenant becomes the nil UUID. Do not add a query path that skips this.

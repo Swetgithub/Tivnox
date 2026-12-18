@@ -20,6 +20,14 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 | FR-C14 "No device connected" | 6 | console tests | `src/lib/stations.ts`, `StatusChip` | `src/test/stations.test.ts`, `src/test/chip.test.tsx` |
 | FR-C15 multi-tenant | 1, 2, 3 | AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql`, `TenancyDataConfig` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` (session rows, commands, and console events) |
 | FR-C16 light and fast TV app | 5 | 13.8 budgets, AT-02 | `tivnox-display` release APK | Release APK 505653 bytes, unsigned. Idle memory and CPU are unverified |
+| FR-C17 TV not locked by default; app locks when session time ends | 22 | owner decision 2026-12-18 | — | Text only. Code still follows FR-C01 until a later implementation task |
+| FR-C18 RELEASED: normal TV, connected, Online | 22 | owner decision 2026-12-18 | — | Not built |
+| FR-C19 Lock now, Release, Start from LOCKED or RELEASED, Extend | 22 | owner decision 2026-12-18 | — | Lock now, Start, Extend exist. Release is not built |
+| FR-C20 boot resumes last commanded state; hello_ack carries it | 22 | owner decision 2026-12-18 | — | Not built. Current boot locks when there is no snapshot |
+| FR-C21 local release: Back ×5 in 5 s after 30 s offline; 30 min; audit `local_release` | 22 | owner decision 2026-12-18 | — | Not built |
+| FR-C22 invite-only; roles PLATFORM_ADMIN, OWNER, STAFF | 22 | owner decision 2026-12-18 | — | Not built. Today: operator CLI, OWNER, STAFF |
+| FR-C23 platform admin invite, max_stations, valid_until, suspend, ledger, TOTP, EmailSender | 22 | owner decision 2026-12-18 | — | Not built |
+| FR-C24 plan expiry reminders, grace, SUBSCRIPTION_INACTIVE | 22 | owner decision 2026-12-18 | — | Not built |
 | SEC-08 tenant isolation | 1, 2 | RLS tests, AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` |
 | SEC-01, SEC-02–07, SEC-09–20 | per Section 10 | security tests, ASVS review | See `docs/security-review.md` | `Phase7TotpTest` for SEC-07. Other rows in that review |
 | NFR-01 … NFR-10 | per Section 17 | load and acceptance tests | — | — |

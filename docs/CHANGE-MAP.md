@@ -2,6 +2,8 @@
 
 Verified against the code on `feature/remaining`.
 
+Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-only roles, and plan expiry are not in the code yet.
+
 | I want to change | Files | Tests | What can break |
 |---|---|---|---|
 | A station field on the wire | `StationService.view`, `contracts/openapi/tivnox-v1.yaml` `StationView`, `tivnox-console/src/lib/types.ts` | `gradlew test`, `npm test` in `tivnox-console` | Master grid, detail timers, live `station.updated` |
