@@ -82,7 +82,12 @@ jobs:
 
       - name: Stop the stack
         if: always()
-        run: docker compose -f infra/docker-compose.yml --env-file infra/.env down -v
+        run: |
+          if [ -f infra/.env ]; then
+            docker compose -f infra/docker-compose.yml --env-file infra/.env down -v
+          else
+            echo "infra/.env was not created; the compose stack was not started."
+          fi
 
       - name: Name the registry owner
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
