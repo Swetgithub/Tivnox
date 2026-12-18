@@ -79,11 +79,11 @@ export function StaffPage() {
             <p>{member.email}</p>
             <p className="muted text-sm">{member.status}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button className="btn secondary" type="button" onClick={() => patch.mutate({ id: member.id, status: member.status === "ACTIVE" ? "DISABLED" : "ACTIVE" })}>
+              <button className="btn secondary" type="button" disabled={patch.isPending} onClick={() => patch.mutate({ id: member.id, status: member.status === "ACTIVE" ? "DISABLED" : "ACTIVE" })}>
                 {member.status === "ACTIVE" ? t.staffDisable : t.staffEnable}
               </button>
               <input className="min-h-11 rounded-lg border border-[var(--line)] bg-transparent px-3" type="password" aria-label={t.staffReset} value={reset} onChange={(event) => setReset(event.target.value)} />
-              <button className="btn secondary" type="button" onClick={() => patch.mutate({ id: member.id, password: reset })}>{t.staffReset}</button>
+              <button className="btn secondary" type="button" disabled={patch.isPending || !passwordRuleState(reset).lengthOk} onClick={() => patch.mutate({ id: member.id, password: reset })}>{t.staffReset}</button>
             </div>
           </li>
         ))}

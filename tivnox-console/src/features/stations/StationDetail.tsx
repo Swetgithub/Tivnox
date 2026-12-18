@@ -90,6 +90,9 @@ export function StationDetail({
       }
       const paid = custom.trim() ? Number(custom) : preset;
       const extra = grace ?? settings.data?.default_grace_minutes ?? 10;
+      if (!Number.isInteger(paid) || paid < 1 || paid > 720 || !Number.isInteger(extra) || extra < 0 || extra > 60) {
+        throw new ApiError(400, "VALIDATION", t.validation);
+      }
       return api.start(view.id, paid, extra, crypto.randomUUID());
     },
     onSuccess: async (body) => {
@@ -103,6 +106,9 @@ export function StationDetail({
   const extend = useMutation({
     mutationFn: () => {
       const minutes = extendCustom.trim() ? Number(extendCustom) : extendBy;
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 720) {
+        throw new ApiError(400, "VALIDATION", t.validation);
+      }
       return api.extend(id, minutes, crypto.randomUUID());
     },
     onSuccess: async (body) => {
@@ -218,7 +224,7 @@ export function StationDetail({
                 </button>
                 {!extendGate.ok ? <p className="muted mt-2 text-sm">{extendGate.reason}</p> : null}
               </section>
-              <button className="btn secondary" type="button" disabled={!lockGate.ok} onClick={() => setLockOpen(true)}>
+              <button className="btn secondary" type="button" disabled={!lockGate.ok || lock.isPending} onClick={() => setLockOpen(true)}>
                 {waiting && lock.isSuccess ? t.pending : t.lockNow}
               </button>
               {!lockGate.ok ? <p className="muted text-sm">{lockGate.reason}</p> : null}
@@ -262,6 +268,7 @@ export function StationDetail({
             body={t.lockConfirmBody}
             confirmLabel={t.lockConfirm}
             onOpenChange={setLockOpen}
+            confirmDisabled={lock.isPending}
             onConfirm={() => lock.mutate()}
           />
           <ConfirmDialog
@@ -270,6 +277,7 @@ export function StationDetail({
             body={t.unlinkBody}
             confirmLabel={t.unlinkConfirm}
             onOpenChange={setUnlinkOpen}
+            confirmDisabled={unlink.isPending || !view || typedName !== view.name}
             onConfirm={() => {
               if (view && typedName === view.name) {
                 unlink.mutate();

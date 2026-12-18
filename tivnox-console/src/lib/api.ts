@@ -69,6 +69,9 @@ async function doRefresh(): Promise<TokenResponse> {
   });
   if (!response.ok) {
     setAccessToken(null);
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.assign("/login");
+    }
     throw await problem(response);
   }
   const body = (await response.json()) as TokenResponse;

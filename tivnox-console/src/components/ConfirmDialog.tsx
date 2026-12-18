@@ -9,6 +9,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onOpenChange,
+  confirmDisabled,
   children,
 }: {
   open: boolean;
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   confirmLabel: string;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
+  confirmDisabled?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -31,7 +33,7 @@ export function ConfirmDialog({
             <Dialog.Close className="btn secondary" type="button">
               {t.cancel}
             </Dialog.Close>
-            <button className="btn" type="button" onClick={onConfirm}>
+            <button className="btn" type="button" disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}
             </button>
           </div>
