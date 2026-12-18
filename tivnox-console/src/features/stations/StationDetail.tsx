@@ -1,10 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { StatusChip, StateBlock } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
+import { PENDING_TIMEOUT_MS } from "../../lib/pending";
 import { canExtend, canLock, canStart, chipLabel } from "../../lib/stations";
 import { sessionTiming } from "../../lib/sessionTiming";
 import { t } from "../../lib/strings";
@@ -45,6 +46,8 @@ export function StationDetail({
   const [extendBy, setExtendBy] = useState(15);
   const [extendCustom, setExtendCustom] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingTimedOut, setPendingTimedOut] = useState(false);
+  const [lastResult, setLastResult] = useState<CommandResult | null>(null);
   const [lockOpen, setLockOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [typedName, setTypedName] = useState("");
@@ -55,7 +58,29 @@ export function StationDetail({
     enabled: false,
   });
   const command = pendingId ? commandState.data : undefined;
-  const waiting = pendingId != null && command == null;
+  const waiting = pendingId != null && command == null && !pendingTimedOut;
+
+  useEffect(() => {
+    if (!command) {
+      return;
+    }
+    setLastResult(command);
+    setPendingId(null);
+    setPendingTimedOut(false);
+  }, [command]);
+
+  useEffect(() => {
+    if (!pendingId) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setPendingTimedOut(true);
+      setPendingId(null);
+      void station.refetch();
+      void queryClient.invalidateQueries({ queryKey: ["stations"] });
+    }, PENDING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [pendingId, queryClient, station]);
 
   const start = useMutation({
     mutationFn: () => {
@@ -68,6 +93,8 @@ export function StationDetail({
       return api.start(view.id, paid, extra, crypto.randomUUID());
     },
     onSuccess: async (body) => {
+      setLastResult(null);
+      setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
@@ -79,6 +106,8 @@ export function StationDetail({
       return api.extend(id, minutes, crypto.randomUUID());
     },
     onSuccess: async (body) => {
+      setLastResult(null);
+      setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
@@ -88,6 +117,8 @@ export function StationDetail({
     mutationFn: () => api.lock(id, crypto.randomUUID()),
     onSuccess: async (body) => {
       setLockOpen(false);
+      setLastResult(null);
+      setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
@@ -191,7 +222,8 @@ export function StationDetail({
                 {waiting && lock.isSuccess ? t.pending : t.lockNow}
               </button>
               {!lockGate.ok ? <p className="muted text-sm">{lockGate.reason}</p> : null}
-              {command ? <p role="status">{resultText(command)}</p> : null}
+              {lastResult ? <p role="status">{resultText(lastResult)}</p> : null}
+              {pendingTimedOut ? <p role="alert">{t.pendingTimeout}</p> : null}
               {start.isError || extend.isError || lock.isError ? <p role="alert">{t.genericError}</p> : null}
               {me.role === "OWNER" ? (
                 <section className="space-y-3 border-t border-[var(--line)] pt-4">

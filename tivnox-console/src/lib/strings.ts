@@ -86,6 +86,7 @@ export const t = {
   history: "History",
   historyEmpty: "No sessions yet",
   pending: "Waiting for the TV…",
+  pendingTimeout: "The TV has not answered yet. You can try again.",
   resultApplied: "Done",
   resultRejected: "The TV rejected the command.",
   resultExpired: "The TV did not answer in time.",

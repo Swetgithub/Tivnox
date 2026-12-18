@@ -35,6 +35,7 @@ export function Shell() {
         if (status === "live" && wasDown) {
           wasDown = false;
           void queryClient.invalidateQueries({ queryKey: ["stations"] });
+          void queryClient.invalidateQueries({ queryKey: ["station"] });
         }
       },
       onEvent(event) {

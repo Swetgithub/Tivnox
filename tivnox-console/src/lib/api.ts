@@ -34,6 +34,7 @@ type Options = {
 };
 
 let refreshTimer = 0;
+let refreshInFlight: Promise<TokenResponse> | null = null;
 
 export function armRefresh(expiresInSeconds: number): void {
   if (typeof window === "undefined") {
@@ -47,6 +48,16 @@ export function armRefresh(expiresInSeconds: number): void {
 }
 
 export async function refresh(): Promise<TokenResponse> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = doRefresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function doRefresh(): Promise<TokenResponse> {
   const response = await fetch(`${base}/api/v1/auth/refresh`, {
     method: "POST",
     credentials: "include",

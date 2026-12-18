@@ -50,7 +50,7 @@ Simulator scenarios: `normal`, `drop-connection`, `slow-ack`, `reject-command`, 
 
 `tivnox-console/src/lib/token.ts` holds the access token in a variable. `src/test/no-web-storage.test.ts` fails if any source file names `localStorage` or `sessionStorage`.
 
-`api.ts` sends `credentials: "include"` and `X-Tivnox-Request: 1`. A 401 refreshes once and retries once. `ws.ts` takes a single-use ticket, and on reconnect the shell invalidates `["stations"]`.
+`api.ts` sends `credentials: "include"` and `X-Tivnox-Request: 1`. A 401 refreshes once and retries once. Concurrent 401s share one in-flight refresh so a rotated cookie is not reused. `ws.ts` takes a single-use ticket, and on reconnect the shell invalidates `["stations"]` and `["station"]`. A pending command clears when `command.result` arrives, or after 15 seconds with a visible timeout message.
 
 Screens: `LoginPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`. Router in `src/app/router.tsx`. Owner-only: add station, rename, unlink, staff, audit, settings. Staff can start, extend, and lock.
 

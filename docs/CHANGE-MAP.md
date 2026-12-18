@@ -19,6 +19,7 @@ Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-
 | Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |
 | TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
+| Console 401 retry or pending command | `api.ts` refresh single-flight, `StationDetail.tsx` pending timeout, `Shell.tsx` reconnect | `refresh-race.test.ts`, `pending.test.ts`, Playwright happy path | Lock now stays disabled if pending never clears; reuse of a rotated refresh token logs the owner out |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |
 | Refresh cookie | `AuthService.cookie` name `tivnox_refresh`, path `/api/v1/auth` | `Phase2IdentityTest`, `src/test/token.test.ts` | Login on `http://localhost:5173` only. CORS default is that origin |
 
