@@ -9,4 +9,14 @@
     <string name="channel_name">Tivnox</string>
     <string name="channel_description">Keeps the station locked on time</string>
     <string name="notification">Tivnox is running</string>
+    <string name="setup_title">Setup check</string>
+    <string name="setup_server">Server reachable</string>
+    <string name="setup_paired">Paired</string>
+    <string name="setup_overlay">Display over other apps</string>
+    <string name="setup_boot">Starts after power on</string>
+    <string name="setup_notifications">Notifications</string>
+    <string name="setup_battery">Battery optimisation</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_retry">Check again</string>
 </resources>
+

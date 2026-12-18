@@ -1,1 +1,4 @@
 -keep class com.tivnox.control.protocol.** { *; }
+-keep class com.tivnox.control.boot.BootReceiver { *; }
+-keep class com.tivnox.control.service.DisplayService { *; }
+-keep class com.tivnox.control.ui.MainActivity { *; }

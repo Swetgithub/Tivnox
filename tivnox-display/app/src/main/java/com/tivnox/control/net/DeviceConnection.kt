@@ -20,13 +20,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 /**
  * Pairing poll and the device WebSocket. Backoff is 1s, doubling to 60s, plus jitter.
- * Cleartext is blocked by the network security config, so the base URL must be https.
+ * Cleartext is blocked by the network security config except the debug build, and then only on a private LAN host.
  */
 class DeviceConnection(
     private val store: TokenStore,
@@ -34,7 +35,12 @@ class DeviceConnection(
     private val identity: DeviceIdentity,
     private val onUi: (code: String?, expiresAt: String?, state: DeviceState) -> Unit,
     private val onPermissionMissing: () -> Boolean,
+    private val onLink: (online: Boolean) -> Unit = {},
+    private val pendingLocalRelease: () -> Boolean = { false },
+    private val consumeLocalRelease: () -> Boolean = { false },
+    private val healthPayload: () -> String? = { null },
     private val baseUrl: String = "https://localhost",
+    private val allowCleartextLan: Boolean = false,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val http = OkHttpClient.Builder().pingInterval(30, TimeUnit.SECONDS).build()
@@ -42,8 +48,13 @@ class DeviceConnection(
     private var job: Job? = null
     private var socket: WebSocket? = null
     private var attempt = 0
+    @Volatile var online: Boolean = false
+        private set
 
     fun start() {
+        if (!allowedUrl(baseUrl)) {
+            return
+        }
         job = scope.launch {
             val token = store.read()
             if (token.isNullOrBlank()) {
@@ -57,11 +68,24 @@ class DeviceConnection(
     fun stop() {
         job?.cancel()
         socket?.close(1000, null)
+        mark(false)
+    }
+
+    fun serverReachable(): Boolean {
+        if (!allowedUrl(baseUrl)) {
+            return false
+        }
+        return try {
+            val request = Request.Builder().url("$baseUrl/actuator/health").get().build()
+            http.newCall(request).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private suspend fun pair() {
         val installation = identity.installationId
-        val body = """{"installation_id":"$installation","platform":"android","app_version":"0.1.0","capabilities":["overlay","mute","local_timer"]}"""
+        val body = """{"installation_id":"$installation","platform":"android","app_version":"1.1.0","capabilities":["overlay","mute","local_timer"]}"""
         val request = Request.Builder()
             .url("$baseUrl/api/v1/device/pairing/requests")
             .post(body.toRequestBody("application/json".toMediaType()))
@@ -98,7 +122,8 @@ class DeviceConnection(
                     result["device_id"]?.jsonPrimitive?.content.orEmpty(),
                     result["station_name"]?.jsonPrimitive?.content.orEmpty(),
                 )
-                onUi(null, null, DeviceState.LOCKED)
+                engine.markNewlyPaired()
+                onUi(null, null, DeviceState.RELEASED)
                 connect(token)
                 return
             }
@@ -106,15 +131,17 @@ class DeviceConnection(
     }
 
     private fun connect(token: String) {
+        val ws = baseUrl.replaceFirst("https", "wss").replaceFirst("http", "ws") + "/ws/device"
         val request = Request.Builder()
-            .url(baseUrl.replaceFirst("https", "wss").replaceFirst("http", "ws") + "/ws/device")
+            .url(ws)
             .header("Authorization", "Bearer $token")
             .build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 attempt = 0
+                mark(true)
                 val session = engine.deadlines?.sessionId?.let { "\"$it\"" } ?: "null"
-                webSocket.send(frame("hello", """{"device_id":"${identity.deviceId}","app_version":"0.1.0","capabilities":["overlay","mute","local_timer"],"state":"${engine.state.name}","session":$session}"""))
+                webSocket.send(frame("hello", """{"device_id":"${identity.deviceId}","app_version":"1.1.0","capabilities":["overlay","mute","local_timer"],"state":"${engine.state.name}","session":$session}"""))
                 scope.launch {
                     while (socket == webSocket) {
                         delay(20_000)
@@ -130,25 +157,20 @@ class DeviceConnection(
                 val payload = envelope["payload"]?.jsonObject ?: return
                 if (type == "hello_ack") {
                     payload["server_time"]?.jsonPrimitive?.content?.let { engine.anchor(java.time.Instant.parse(it)) }
-                    engine.tick()
+                    val serverState = parseState(payload["state"]?.jsonPrimitive?.content)
+                    engine.syncFromServer(serverState, deadlinesFrom(payload["session"]?.toString(), payload))
+                    if (consumeLocalRelease()) {
+                        webSocket.send(frame("event", """{"name":"local_release"}"""))
+                    }
+                    healthPayload()?.let { webSocket.send(frame("event", it)) }
                     onUi(null, null, engine.state)
                     return
                 }
                 if (type == "cmd") {
                     val cmd = payload["cmd"]?.jsonPrimitive?.content ?: return
-                    val deadlines = if (payload["start_at"] == null && cmd != "SESSION_EXTEND") {
-                        null
-                    } else if (payload["paid_end_at"] != null && payload["lock_at"] != null && payload["session_id"] != null) {
-                        Deadlines(
-                            payload.getValue("session_id").jsonPrimitive.content,
-                            payload["start_at"]?.jsonPrimitive?.content ?: engine.deadlines?.startAt ?: payload.getValue("paid_end_at").jsonPrimitive.content,
-                            payload.getValue("paid_end_at").jsonPrimitive.content,
-                            payload.getValue("lock_at").jsonPrimitive.content,
-                        )
-                    } else {
-                        null
-                    }
-                    val result = engine.apply(id, cmd, deadlines, payload["reason"]?.jsonPrimitive?.content)
+                    val deadlines = deadlinesFrom(null, payload)
+                    val serverState = parseState(payload["state"]?.jsonPrimitive?.content)
+                    val result = engine.apply(id, cmd, deadlines, payload["reason"]?.jsonPrimitive?.content, serverState)
                     if (result == ApplyResult.APPLIED && onPermissionMissing() && cmd == "SESSION_START") {
                         webSocket.send(frame("event", """{"name":"permission_missing"}"""))
                     }
@@ -157,11 +179,25 @@ class DeviceConnection(
                         identity.clear()
                     }
                     webSocket.send(frame("ack", """{"ref":"$id","result":"$result"}"""))
+                    webSocket.send(frame("state", """{"state":"${engine.state.name}","session_id":${engine.deadlines?.sessionId?.let { "\"$it\"" } ?: "null"},"ts":"${java.time.Instant.now()}"}"""))
                     onUi(null, null, engine.state)
                 }
             }
 
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                mark(false)
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                mark(false)
+                scope.launch {
+                    delay(backoff())
+                    connect(token)
+                }
+            }
+
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                mark(false)
                 if (response?.code == 401) {
                     store.clear()
                     scope.launch { pair() }
@@ -173,6 +209,48 @@ class DeviceConnection(
                 }
             }
         })
+    }
+
+    private fun deadlinesFrom(sessionJson: String?, payload: kotlinx.serialization.json.JsonObject): Deadlines? {
+        val session = payload["session"]?.let { element ->
+            if (element.toString() == "null") null else runCatching { element.jsonObject }.getOrNull()
+        }
+        val source = session ?: payload
+        val sessionId = source["session_id"]?.jsonPrimitive?.content ?: source["id"]?.jsonPrimitive?.content ?: return null
+        val paid = source["paid_end_at"]?.jsonPrimitive?.content ?: return null
+        val lock = source["lock_at"]?.jsonPrimitive?.content ?: return null
+        val start = source["start_at"]?.jsonPrimitive?.content ?: engine.deadlines?.startAt ?: paid
+        return Deadlines(sessionId, start, paid, lock)
+    }
+
+    private fun parseState(raw: String?): DeviceState? {
+        if (raw.isNullOrBlank()) {
+            return null
+        }
+        return runCatching { DeviceState.valueOf(raw) }.getOrNull()
+    }
+
+    private fun mark(value: Boolean) {
+        online = value
+        onLink(value)
+    }
+
+    private fun allowedUrl(url: String): Boolean {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        if (uri.scheme == "https") {
+            return true
+        }
+        if (uri.scheme != "http" || !allowCleartextLan) {
+            return false
+        }
+        val host = uri.host ?: return false
+        return host == "localhost" || host == "127.0.0.1" || host.startsWith("10.") || host.startsWith("192.168.")
+            || host.startsWith("172.16.") || host.startsWith("172.17.") || host.startsWith("172.18.")
+            || host.startsWith("172.19.") || host.startsWith("172.20.") || host.startsWith("172.21.")
+            || host.startsWith("172.22.") || host.startsWith("172.23.") || host.startsWith("172.24.")
+            || host.startsWith("172.25.") || host.startsWith("172.26.") || host.startsWith("172.27.")
+            || host.startsWith("172.28.") || host.startsWith("172.29.") || host.startsWith("172.30.")
+            || host.startsWith("172.31.")
     }
 
     private fun frame(type: String, payload: String): String {

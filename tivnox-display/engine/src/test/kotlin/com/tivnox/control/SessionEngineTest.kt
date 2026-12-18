@@ -135,6 +135,70 @@ class SessionEngineTest {
     }
 
     @Test
+    fun bootReleasedStaysReleased() {
+        val engine = SessionEngine(clock)
+        assertEquals(
+            DeviceState.RELEASED,
+            engine.boot(Snapshot(state = DeviceState.RELEASED, lastServerTime = clock.wall())),
+        )
+    }
+
+    @Test
+    fun bootLockedStaysLocked() {
+        val engine = SessionEngine(clock)
+        assertEquals(DeviceState.LOCKED, engine.boot(Snapshot(state = DeviceState.LOCKED, lastServerTime = clock.wall())))
+    }
+
+    @Test
+    fun bootResumesASessionWithTimeLeft() {
+        val engine = SessionEngine(clock)
+        val saved = Snapshot(
+            state = DeviceState.RUNNING,
+            deadlines = deadlines(),
+            lastServerTime = start,
+        )
+        clock.wallMs = start.toEpochMilli() + 60_000
+        clock.elapsedMs = 2_000
+        assertEquals(DeviceState.RUNNING, engine.boot(saved))
+        assertEquals("session-1", engine.deadlines?.sessionId)
+    }
+
+    @Test
+    fun bootLocksWhenTheSessionAlreadyExpired() {
+        val engine = SessionEngine(clock)
+        val saved = Snapshot(
+            state = DeviceState.RUNNING,
+            deadlines = deadlines(),
+            lastServerTime = start,
+        )
+        clock.wallMs = Instant.parse("2026-12-12T13:10:14Z").toEpochMilli()
+        assertEquals(DeviceState.LOCKED, engine.boot(saved))
+        assertNull(engine.deadlines)
+    }
+
+    @Test
+    fun newlyPairedIsReleased() {
+        val engine = SessionEngine(clock)
+        engine.markNewlyPaired()
+        assertEquals(DeviceState.RELEASED, engine.state)
+        assertEquals(DeviceState.RELEASED, engine.tick())
+    }
+
+    @Test
+    fun releaseCommandClearsTheOverlayState() {
+        val engine = SessionEngine(clock)
+        engine.apply("c1", "LOCK_NOW", null)
+        assertEquals(ApplyResult.APPLIED, engine.apply("c2", "RELEASE", null))
+        assertEquals(DeviceState.RELEASED, engine.state)
+    }
+
+    @Test
+    fun unknownCommandIsRejectedIncludingOnAnOlderBuild() {
+        val engine = SessionEngine(clock)
+        assertEquals(ApplyResult.REJECTED, engine.apply("c1", "NOPE", null))
+    }
+
+    @Test
     fun bootWithoutASessionStaysLocked() {
         val engine = SessionEngine(clock)
         assertEquals(DeviceState.LOCKED, engine.boot(Snapshot(lastServerTime = clock.wall())))
@@ -147,14 +211,25 @@ class SessionEngineTest {
         engine.apply("c1", "SESSION_START", deadlines())
         clock.advance(3_000)
         engine.tick()
-        engine.syncFromServer(null, null)
+        engine.syncFromServer(DeviceState.LOCKED, null)
         assertEquals(DeviceState.LOCKED, engine.state)
     }
 
     @Test
-    fun unknownCommandIsRejected() {
+    fun syncReleasedConvergesWhenTheServerSaysReleased() {
         val engine = SessionEngine(clock)
-        assertEquals(ApplyResult.REJECTED, engine.apply("c1", "NOPE", null))
+        engine.syncFromServer(DeviceState.RELEASED, null)
+        assertEquals(DeviceState.RELEASED, engine.state)
+    }
+
+    @Test
+    fun reconnectConvergesToTheServerState() {
+        val engine = SessionEngine(clock)
+        engine.markNewlyPaired()
+        engine.syncFromServer(DeviceState.LOCKED, null)
+        assertEquals(DeviceState.LOCKED, engine.state)
+        engine.syncFromServer(DeviceState.RELEASED, null)
+        assertEquals(DeviceState.RELEASED, engine.state)
     }
 
     @Test

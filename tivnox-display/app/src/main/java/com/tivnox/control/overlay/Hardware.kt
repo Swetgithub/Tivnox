@@ -4,6 +4,7 @@ interface OverlayController {
     fun canDraw(): Boolean
     fun show(text: String, dimFooter: Boolean)
     fun hide()
+    fun setBackHandler(handler: (() -> Unit)?)
 }
 
 interface AudioController {

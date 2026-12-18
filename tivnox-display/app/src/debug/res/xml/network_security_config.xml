@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Debug only. DeviceConnection still refuses cleartext unless the host is a private LAN address. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

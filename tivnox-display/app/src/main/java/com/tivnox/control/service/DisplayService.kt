@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import com.tivnox.control.BuildConfig
 import com.tivnox.control.R
 import com.tivnox.control.audio.AndroidAudioController
 import com.tivnox.control.net.DeviceConnection
@@ -16,9 +17,11 @@ import com.tivnox.control.overlay.AudioController
 import com.tivnox.control.overlay.OverlayController
 import com.tivnox.control.overlay.WindowOverlayController
 import com.tivnox.control.protocol.DeviceState
+import com.tivnox.control.release.LocalRelease
 import com.tivnox.control.security.KeystoreTokenStore
 import com.tivnox.control.session.FileStateStore
 import com.tivnox.control.session.SessionEngine
+import com.tivnox.control.setup.SetupCheck
 import com.tivnox.control.time.EngineClock
 import java.time.Instant
 
@@ -26,6 +29,7 @@ object DisplayRuntime {
     @Volatile var code: String? = null
     @Volatile var expiresAt: String? = null
     @Volatile var status: String = "LOCKED"
+    @Volatile var connection: DeviceConnection? = null
 }
 
 class DisplayService : Service() {
@@ -39,11 +43,16 @@ class DisplayService : Service() {
     private lateinit var overlay: OverlayController
     private lateinit var audio: AudioController
     private lateinit var stateStore: FileStateStore
+    private lateinit var localRelease: LocalRelease
+    private var lastOnlineElapsed = 0L
     private var graceShownAt = 0L
     private var warnedFinalMinute = false
 
     private val tick = object : Runnable {
         override fun run() {
+            if (localRelease.tick(connection.online)) {
+                engine.localRelock()
+            }
             val state = engine.tick()
             stateStore.save(engine.snapshot())
             render(state)
@@ -61,6 +70,11 @@ class DisplayService : Service() {
         stateStore.load()?.let { engine.boot(it) }
         overlay = WindowOverlayController(this)
         audio = AndroidAudioController(this)
+        localRelease = LocalRelease(clock)
+        lastOnlineElapsed = clock.elapsedRealtime()
+        overlay.setBackHandler {
+            handler.post { onLockBack() }
+        }
         val identity = DeviceIdentity(filesDir)
         connection = DeviceConnection(
             store = KeystoreTokenStore(this),
@@ -76,15 +90,52 @@ class DisplayService : Service() {
                 }
             },
             onPermissionMissing = { !overlay.canDraw() },
+            onLink = { online ->
+                if (online) {
+                    lastOnlineElapsed = clock.elapsedRealtime()
+                    localRelease.noteOnline()
+                } else {
+                    lastOnlineElapsed = clock.elapsedRealtime()
+                }
+            },
+            consumeLocalRelease = { localRelease.consumeEvent() },
+            healthPayload = {
+                val items = SetupCheck.run(this, connection)
+                if (SetupCheck.failedIds(items).isEmpty()) null else SetupCheck.eventPayload(items)
+            },
+            baseUrl = BuildConfig.SERVER_URL,
+            allowCleartextLan = BuildConfig.DEBUG,
         )
+        DisplayRuntime.connection = connection
         connection.start()
         handler.post(tick)
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         connection.stop()
+        DisplayRuntime.connection = null
         super.onDestroy()
+    }
+
+    private fun onLockBack() {
+        if (engine.state != DeviceState.LOCKED) {
+            return
+        }
+        val released = localRelease.onBack(
+            locked = true,
+            lastOnlineElapsed = lastOnlineElapsed,
+            currentlyOnline = connection.online,
+        )
+        if (!released) {
+            return
+        }
+        engine.localRelease()
+        filesDir.resolve("local-release.log").appendText("${Instant.now()} local_release\n")
+        stateStore.save(engine.snapshot())
+        render(engine.state)
     }
 
     private fun render(state: DeviceState) {
@@ -99,15 +150,17 @@ class DisplayService : Service() {
             warnedFinalMinute = false
         }
         when (state) {
-            DeviceState.RUNNING -> {
-                val label = finalMinute()
-                if (label != null && !warnedFinalMinute) {
-                    warnedFinalMinute = true
-                    overlay.show(label, false)
-                } else {
-                    overlay.hide()
-                    audio.setMuted(false)
+            DeviceState.RUNNING, DeviceState.RELEASED -> {
+                if (state == DeviceState.RUNNING) {
+                    val label = finalMinute()
+                    if (label != null && !warnedFinalMinute) {
+                        warnedFinalMinute = true
+                        overlay.show(label, false)
+                        return
+                    }
                 }
+                overlay.hide()
+                audio.setMuted(false)
             }
             DeviceState.STARTING -> {
                 overlay.show(getString(R.string.game_starting) + " " + (engine.countdownLabel() ?: ""), false)

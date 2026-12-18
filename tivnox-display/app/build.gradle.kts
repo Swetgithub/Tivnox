@@ -3,6 +3,18 @@ plugins {
     kotlin("android")
 }
 
+fun secret(name: String): String? {
+    val property = project.findProperty(name) as String?
+    if (!property.isNullOrBlank()) {
+        return property
+    }
+    return System.getenv(name)?.takeIf { it.isNotBlank() }
+}
+
+val serverUrl = (project.findProperty("TIVNOX_SERVER_URL") as String?)
+    ?: System.getenv("TIVNOX_SERVER_URL")
+    ?: "https://localhost"
+
 android {
     namespace = "com.tivnox.control"
     compileSdk = 36
@@ -10,28 +22,59 @@ android {
         applicationId = "com.tivnox.control"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.1.0"
+        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    flavorDimensions += "environment"
+    productFlavors {
+        create("staging") {
+            dimension = "environment"
+            buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+        }
+        create("production") {
+            dimension = "environment"
+            buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+        }
+    }
+    signingConfigs {
+        val store = secret("TIVNOX_RELEASE_STORE")
+        if (!store.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(store)
+                storePassword = secret("TIVNOX_RELEASE_STORE_PASSWORD")
+                keyAlias = secret("TIVNOX_RELEASE_KEY_ALIAS")
+                keyPassword = secret("TIVNOX_RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val store = System.getenv("TIVNOX_RELEASE_STORE")
-            if (!store.isNullOrBlank()) {
-                signingConfig = signingConfigs.create("release").apply {
-                    storeFile = file(store)
-                    storePassword = System.getenv("TIVNOX_RELEASE_STORE_PASSWORD")
-                    keyAlias = System.getenv("TIVNOX_RELEASE_KEY_ALIAS")
-                    keyPassword = System.getenv("TIVNOX_RELEASE_KEY_PASSWORD")
-                }
-            }
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+    applicationVariants.configureEach {
+        val flavor = flavorName
+        val version = versionName
+        val debug = buildType.name == "debug"
+        outputs.configureEach {
+            val apk = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            apk.outputFileName = if (debug) {
+                "tivnox-display-$flavor-debug-$version.apk"
+            } else {
+                "tivnox-display-$flavor-$version.apk"
+            }
+        }
     }
 }
 

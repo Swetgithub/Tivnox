@@ -46,17 +46,42 @@ class SessionEngine(
         wiped = false
     }
 
-    /** After reboot, with no server contact. Wall clock only. */
+    /**
+     * After reboot, with no server contact. Wall clock only.
+     * Section 22 boot table: resume RELEASED, LOCKED, a running session, or lock if time is over.
+     */
     fun boot(saved: Snapshot): DeviceState {
         restore(saved)
         val last = saved.lastServerTime
         if (last != null && clock.wall().isBefore(last)) {
             return lock()
         }
-        if (saved.deadlines == null) {
-            return lock()
+        val session = saved.deadlines
+        if (session != null) {
+            deadlines = session
+            return tick()
         }
-        return tick()
+        if (saved.state == DeviceState.RELEASED) {
+            state = DeviceState.RELEASED
+            deadlines = null
+            return state
+        }
+        return lock()
+    }
+
+    fun markNewlyPaired() {
+        state = DeviceState.RELEASED
+        deadlines = null
+        wiped = false
+    }
+
+    fun localRelease() {
+        state = DeviceState.RELEASED
+        deadlines = null
+    }
+
+    fun localRelock() {
+        lock()
     }
 
     fun anchor(serverTime: Instant) {
@@ -64,7 +89,13 @@ class SessionEngine(
         sync.anchor(serverTime, clock.elapsedRealtime())
     }
 
-    fun apply(commandId: String, cmd: String, deadlines: Deadlines?, reason: String? = null): ApplyResult {
+    fun apply(
+        commandId: String,
+        cmd: String,
+        deadlines: Deadlines?,
+        reason: String? = null,
+        serverState: DeviceState? = null,
+    ): ApplyResult {
         if (commandId in applied) {
             return ApplyResult.APPLIED
         }
@@ -75,8 +106,12 @@ class SessionEngine(
                 lock()
                 ApplyResult.APPLIED
             }
+            "RELEASE" -> {
+                release()
+                ApplyResult.APPLIED
+            }
             "SYNC" -> {
-                converge(deadlines, stateFromServer = null)
+                converge(deadlines, serverState)
                 ApplyResult.APPLIED
             }
             "UNPAIR" -> {
@@ -92,19 +127,13 @@ class SessionEngine(
     }
 
     fun syncFromServer(serverState: DeviceState?, deadlines: Deadlines?) {
-        if (deadlines == null || serverState == null || serverState == DeviceState.LOCKED) {
-            lock()
-            return
-        }
-        this.deadlines = deadlines
-        state = serverState
-        tick()
+        converge(deadlines, serverState)
     }
 
     fun tick(): DeviceState {
         val current = deadlines
         if (current == null) {
-            return lock()
+            return if (state == DeviceState.RELEASED) DeviceState.RELEASED else lock()
         }
         val moment = now()
         val start = Instant.parse(current.startAt)
@@ -164,15 +193,25 @@ class SessionEngine(
     }
 
     private fun converge(next: Deadlines?, stateFromServer: DeviceState?) {
-        if (next == null) {
-            lock()
-        } else {
+        if (next != null) {
             deadlines = next
             if (stateFromServer != null) {
                 state = stateFromServer
             }
             tick()
+            return
         }
+        if (stateFromServer == DeviceState.RELEASED) {
+            release()
+            return
+        }
+        lock()
+    }
+
+    private fun release(): DeviceState {
+        state = DeviceState.RELEASED
+        deadlines = null
+        return state
     }
 
     private fun lock(): DeviceState {

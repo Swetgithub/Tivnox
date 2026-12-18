@@ -24,6 +24,7 @@ data class Deadlines(
 
 enum class DeviceState {
     LOCKED,
+    RELEASED,
     STARTING,
     RUNNING,
     GRACE,
