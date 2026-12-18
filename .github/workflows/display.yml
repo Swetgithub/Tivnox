@@ -37,4 +37,12 @@ jobs:
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew :app:assembleStagingDebug :app:assembleProductionRelease --no-daemon
-# This job was not executed on 2026-12-12. The runner must already have platforms android-36 and build-tools 36, or setup-android must install them. Do not commit a keystore. Empty signing secrets produce an unsigned release APK.
+      - name: Upload the staging APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tivnox-display-staging
+          path: tivnox-display/app/build/outputs/apk/staging/debug/tivnox-display-staging-debug-*.apk
+          if-no-files-found: error
+# Release signing reads repository secrets only. Do not commit a keystore.
+# Empty signing secrets produce an unsigned production APK. The staging debug APK is the downloadable artifact.
+# This job was not executed on the authoring PC.
