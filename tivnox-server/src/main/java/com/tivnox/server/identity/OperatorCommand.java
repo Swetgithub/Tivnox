@@ -17,9 +17,14 @@ public class OperatorCommand implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!"create-tenant".equals(args.getOptionValues("tivnox.operator.action") == null
+        String action = args.getOptionValues("tivnox.operator.action") == null
                 ? System.getProperty("tivnox.operator.action")
-                : "create-tenant")) {
+                : args.getOptionValues("tivnox.operator.action").get(0);
+        if ("create-platform-admin".equals(action)) {
+            operator.createPlatformAdmin(required(args, "admin-email"), required(args, "admin-password"));
+            return;
+        }
+        if (!"create-tenant".equals(action)) {
             return;
         }
         String name = required(args, "tenant-name");

@@ -28,6 +28,7 @@ import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
 import com.tivnox.server.shared.TenantGuc;
 import com.tivnox.server.shared.TokenHashes;
+import com.tivnox.server.tenancy.EntitlementService;
 
 @Service
 public class DeviceService {
@@ -44,6 +45,7 @@ public class DeviceService {
     private final ObjectMapper json;
     private final Clock clock;
     private final long ttlSeconds;
+    private final EntitlementService entitlements;
     private final SecureRandom random = new SecureRandom();
 
     public DeviceService(
@@ -56,7 +58,8 @@ public class DeviceService {
             ApplicationEventPublisher events,
             ObjectMapper json,
             Clock clock,
-            @Value("${tivnox.pairing.ttl-seconds}") long ttlSeconds) {
+            @Value("${tivnox.pairing.ttl-seconds}") long ttlSeconds,
+            EntitlementService entitlements) {
         this.store = store;
         this.jdbc = jdbc;
         this.transactions = transactions;
@@ -67,6 +70,7 @@ public class DeviceService {
         this.json = json;
         this.clock = clock;
         this.ttlSeconds = ttlSeconds;
+        this.entitlements = entitlements;
     }
 
     public CreatedPairing createRequest(UUID installationId, String platform, String appVersion, List<String> capabilities, String ip) {
@@ -132,6 +136,11 @@ public class DeviceService {
         try {
             Paired paired = transactions.execute(status -> {
                 TenantGuc.apply(jdbc, tenantId);
+                if (stationId == null) {
+                    entitlements.requireStationSlot(tenantId);
+                } else {
+                    entitlements.requireActivePlan(tenantId);
+                }
                 Optional<LockedPairing> locked = store.lockPairing(code);
                 if (locked.isEmpty()) {
                     limits.wrongCode(actorId, ip);

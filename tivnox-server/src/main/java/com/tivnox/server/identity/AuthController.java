@@ -24,9 +24,41 @@ import jakarta.validation.constraints.NotBlank;
 public class AuthController {
 
     private final AuthService auth;
+    private final InviteResetService invites;
 
-    public AuthController(AuthService auth) {
+    public AuthController(AuthService auth, InviteResetService invites) {
         this.auth = auth;
+        this.invites = invites;
+    }
+
+    @PostMapping("/forgot")
+    ResponseEntity<Map<String, String>> forgot(@Valid @RequestBody ForgotRequest body, HttpServletRequest request) {
+        invites.forgot(body.email(), request.getRemoteAddr());
+        return ResponseEntity.ok(Map.of("detail", "If that email is registered, a reset link was sent."));
+    }
+
+    @PostMapping("/reset")
+    ResponseEntity<Void> reset(@Valid @RequestBody TokenPasswordRequest body, HttpServletRequest request) {
+        invites.resetPassword(body.token(), body.password(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/invite")
+    ResponseEntity<Void> invite(@Valid @RequestBody TokenPasswordRequest body, HttpServletRequest request) {
+        invites.acceptInvite(body.token(), body.password(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/profile")
+    ResponseEntity<Void> profile(@AuthenticationPrincipal Jwt jwt, @RequestBody ProfileRequest body, HttpServletRequest request) {
+        auth.updateProfile(
+                UUID.fromString(jwt.getSubject()),
+                UUID.fromString(jwt.getClaimAsString("tid")),
+                body.displayName(),
+                body.phone(),
+                body.parlorName(),
+                request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/login")
@@ -122,5 +154,14 @@ public class AuthController {
     }
 
     public record DisableTotpRequest(@NotBlank String password, @NotBlank String code) {
+    }
+
+    public record ForgotRequest(@Email @NotBlank String email) {
+    }
+
+    public record TokenPasswordRequest(@NotBlank String token, @NotBlank String password) {
+    }
+
+    public record ProfileRequest(String displayName, String phone, String parlorName) {
     }
 }

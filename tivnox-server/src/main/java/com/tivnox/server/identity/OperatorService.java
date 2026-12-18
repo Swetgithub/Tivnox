@@ -1,5 +1,6 @@
 package com.tivnox.server.identity;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,6 +22,14 @@ public class OperatorService {
 
     public UUID createTenantAndOwner(String tenantName, String email, String rawPassword) {
         passwords.check(rawPassword);
+        String normalized = email.trim().toLowerCase();
+        List<UUID> existing = admin.query(
+                "select tenant_id from users where email = ?",
+                (rs, row) -> rs.getObject(1, UUID.class),
+                normalized);
+        if (!existing.isEmpty()) {
+            return existing.get(0);
+        }
         String hash = passwords.encoder().encode(rawPassword);
         return admin.queryForObject(
                 """
@@ -33,7 +42,28 @@ public class OperatorService {
                 """,
                 UUID.class,
                 tenantName,
-                email.trim().toLowerCase(),
+                normalized,
                 hash);
+    }
+
+    public UUID createPlatformAdmin(String email, String rawPassword) {
+        passwords.check(rawPassword);
+        String normalized = email.trim().toLowerCase();
+        List<UUID> existing = admin.query(
+                "select id from users where email = ?",
+                (rs, row) -> rs.getObject(1, UUID.class),
+                normalized);
+        if (!existing.isEmpty()) {
+            return existing.get(0);
+        }
+        return admin.queryForObject(
+                """
+                insert into users (tenant_id, email, password_hash, role, status)
+                values ('11111111-1111-4111-8111-111111111111', ?, ?, 'PLATFORM_ADMIN', 'ACTIVE')
+                returning id
+                """,
+                UUID.class,
+                normalized,
+                passwords.encoder().encode(rawPassword));
     }
 }

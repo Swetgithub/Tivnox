@@ -31,6 +31,74 @@ paths:
       summary: Revoke the refresh family
       responses:
         "204": { description: Cookie cleared }
+  /api/v1/auth/forgot:
+    post:
+      summary: Request a password reset. The response is the same whether the email exists.
+      responses:
+        "200": { description: Generic acknowledgement }
+        "429": { description: RATE_LIMITED }
+  /api/v1/auth/reset:
+    post:
+      summary: Set a new password from a one-time reset link
+      responses:
+        "204": { description: Password changed and refresh tokens revoked }
+        "400": { description: TOKEN_INVALID }
+  /api/v1/auth/invite:
+    post:
+      summary: Set the first password from a one-time invite link
+      responses:
+        "204": { description: Account becomes ACTIVE }
+        "400": { description: TOKEN_INVALID }
+  /api/v1/auth/profile:
+    patch:
+      summary: Owner updates display name, phone, and parlor name. Plan fields stay read-only.
+      responses:
+        "204": { description: Profile saved }
+        "403": { description: FORBIDDEN }
+  /api/v1/platform/tenants:
+    get:
+      summary: Platform admin lists parlors
+      responses:
+        "200": { description: Tenant rows }
+        "403": { description: FORBIDDEN or TOTP_REQUIRED }
+    post:
+      summary: Invite an owner
+      responses:
+        "200": { description: tenant_id, owner_email, invite_url }
+  /api/v1/platform/tenants/{id}:
+    patch:
+      summary: Edit max_stations and valid_until
+      responses:
+        "200": { description: Updated }
+  /api/v1/platform/tenants/{id}/resend:
+    post:
+      summary: Resend an unused invite
+      responses:
+        "200": { description: invite_url }
+  /api/v1/platform/tenants/{id}/suspend:
+    post:
+      summary: Suspend a parlor
+      responses:
+        "200": { description: SUSPENDED }
+  /api/v1/platform/tenants/{id}/reactivate:
+    post:
+      summary: Reactivate a parlor
+      responses:
+        "200": { description: ACTIVE }
+  /api/v1/platform/tenants/{id}/stations:
+    get:
+      summary: Read-only station list for one parlor
+      responses:
+        "200": { description: Station names }
+  /api/v1/platform/tenants/{id}/payments:
+    get:
+      summary: Payment ledger for one parlor
+      responses:
+        "200": { description: Ledger rows }
+    post:
+      summary: Record a manual payment
+      responses:
+        "200": { description: Payment id }
   /api/v1/auth/me:
     get:
       summary: Current user
@@ -138,8 +206,8 @@ paths:
       responses:
         "200": { description: station_id and device_id }
         "400": { description: PAIRING_FAILED with the same text for wrong, expired, and used codes }
-        "403": { description: Staff cannot pair }
-        "409": { description: NAME_TAKEN or STATION_OCCUPIED }
+        "403": { description: Staff cannot pair, or SUBSCRIPTION_INACTIVE }
+        "409": { description: NAME_TAKEN, STATION_OCCUPIED, or STATION_LIMIT }
         "429": { description: RATE_LIMITED }
   /api/v1/stations:
     get:
@@ -197,6 +265,7 @@ paths:
       responses:
         "202": { description: command_id and station view. The final result arrives on the console stream. }
         "409": { description: SESSION_ACTIVE }
+        "403": { description: SUBSCRIPTION_INACTIVE }
     get:
       summary: Session history
       parameters:

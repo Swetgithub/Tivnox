@@ -40,7 +40,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/forgot", "/api/v1/auth/reset", "/api/v1/auth/invite").permitAll()
+                        .requestMatchers("/api/v1/platform/**").hasRole("PLATFORM_ADMIN")
                         .requestMatchers("/api/v1/device/pairing/**", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/stations", "/api/v1/stations/*").hasAnyRole("OWNER", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/v1/stations/*/sessions").hasAnyRole("OWNER", "STAFF")
@@ -49,7 +51,8 @@ public class SecurityConfig {
                                 .hasAnyRole("OWNER", "STAFF")
                         .requestMatchers("/api/v1/stations/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/audit/**", "/api/v1/settings/**").hasRole("OWNER")
-                        .requestMatchers("/api/v1/auth/2fa/**").hasRole("OWNER")
+                        .requestMatchers("/api/v1/auth/2fa/**").hasAnyRole("OWNER", "PLATFORM_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/auth/profile").hasRole("OWNER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(request -> {

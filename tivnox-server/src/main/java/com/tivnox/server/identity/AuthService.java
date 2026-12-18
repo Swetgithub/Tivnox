@@ -88,6 +88,12 @@ public class AuthService {
             }
             throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
         }
+        if (!"PLATFORM_ADMIN".equals(user.role())) {
+            String tenantStatus = jdbc.queryForObject("select tivnox_platform_tenant_status(?)", String.class, user.tenantId());
+            if (!"ACTIVE".equals(tenantStatus)) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+            }
+        }
         if (totpEnabled(normalized)) {
             if (totpCode == null || totpCode.isBlank()) {
                 throw new ApiException(HttpStatus.UNAUTHORIZED, "TOTP_REQUIRED", "A second step is required.");
@@ -205,6 +211,18 @@ public class AuthService {
     public void disableTotp(UUID userId, UUID tenantId, String password, String code, String ip) {
         tenantContext.set(tenantId);
         try {
+            String role = transactions.execute(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                return jdbc.queryForObject("select role from users where id = ?", String.class, userId);
+            });
+            if ("PLATFORM_ADMIN".equals(role)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "You cannot do that.");
+            }
+        } finally {
+            tenantContext.clear();
+        }
+        tenantContext.set(tenantId);
+        try {
             transactions.executeWithoutResult(status -> {
                 TenantGuc.apply(jdbc, tenantId);
                 String passwordHash = jdbc.queryForObject("select password_hash from users where id = ?", String.class, userId);
@@ -227,15 +245,33 @@ public class AuthService {
     public Me me(UUID userId, UUID tenantId) {
         tenantContext.set(tenantId);
         try {
-            return transactions.execute(status -> jdbc.queryForObject(
+            return transactions.execute(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                return jdbc.queryForObject(
                     """
-                    select u.id, u.email, u.role, t.name
+                    select u.id, u.email, u.role, t.name, u.display_name, u.phone, u.totp_enabled,
+                           t.status, t.max_stations, t.valid_until,
+                           (select count(*) from stations s where s.archived_at is null)
                     from users u join tenants t on t.id = u.tenant_id
                     where u.id = ?
                     """,
-                    (rs, row) -> new Me(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), clock.instant(),
-                            timeScale.scale(), timeScale.secondsPerOwnerMinute()),
-                    userId));
+                    (rs, row) -> new Me(
+                            rs.getObject(1, UUID.class),
+                            rs.getString(2),
+                            rs.getString(3),
+                            rs.getString(4),
+                            clock.instant(),
+                            timeScale.scale(),
+                            timeScale.secondsPerOwnerMinute(),
+                            rs.getString(5),
+                            rs.getString(6),
+                            rs.getBoolean(7),
+                            rs.getString(8),
+                            rs.getInt(9),
+                            rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant(),
+                            rs.getInt(11)),
+                    userId);
+            });
         } finally {
             tenantContext.clear();
         }
@@ -408,8 +444,26 @@ public class AuthService {
     public record Issued(String accessToken, String refreshToken, UUID refreshId, String setCookie) {
     }
 
+    public void updateProfile(UUID userId, UUID tenantId, String displayName, String phone, String parlorName, String ip) {
+        tenantContext.set(tenantId);
+        try {
+            transactions.executeWithoutResult(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                jdbc.update("update users set display_name = ?, phone = ? where id = ?", displayName, phone, userId);
+                String role = jdbc.queryForObject("select role from users where id = ?", String.class, userId);
+                if ("OWNER".equals(role) && parlorName != null && !parlorName.isBlank()) {
+                    jdbc.update("update tenants set name = ? where id = ?", parlorName.trim(), tenantId);
+                }
+            });
+        } finally {
+            tenantContext.clear();
+        }
+        audit.record(tenantId, "USER", userId, "PROFILE_UPDATED", "user", userId, ip);
+    }
+
     public record Me(UUID id, String email, String role, String tenantName, Instant serverTime, int timeScale,
-            int secondsPerOwnerMinute) {
+            int secondsPerOwnerMinute, String displayName, String phone, boolean totpEnabled, String tenantStatus,
+            int maxStations, Instant validUntil, int stationsUsed) {
     }
 
     public static final String SET_COOKIE = HttpHeaders.SET_COOKIE;

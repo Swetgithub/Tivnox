@@ -34,7 +34,19 @@ public class EmbeddedPostgresPostProcessor implements EnvironmentPostProcessor, 
         }
         if (postgres == null) {
             try {
-                postgres = EmbeddedPostgres.builder().start();
+                String dataDir = environment.getProperty("tivnox.data-dir");
+                if (dataDir == null || dataDir.isBlank()) {
+                    dataDir = System.getenv("TIVNOX_DATA_DIR");
+                }
+                if (dataDir == null || dataDir.isBlank()) {
+                    dataDir = ".tivnox-data";
+                }
+                java.nio.file.Path directory = java.nio.file.Path.of(dataDir).toAbsolutePath();
+                java.nio.file.Files.createDirectories(directory);
+                postgres = EmbeddedPostgres.builder()
+                        .setDataDirectory(directory.toFile())
+                        .setCleanDataDirectory(false)
+                        .start();
             } catch (Exception exception) {
                 throw new IllegalStateException("embedded PostgreSQL failed to start", exception);
             }

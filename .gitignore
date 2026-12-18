@@ -63,6 +63,10 @@ captures/
 .classpath
 .settings/
 
+# Local embedded PostgreSQL
+.tivnox-data/
+**/.tivnox-data/
+
 # OS / logs
 .DS_Store
 Thumbs.db

@@ -37,6 +37,7 @@ import com.tivnox.server.shared.AfterCommit;
 import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
 import com.tivnox.server.shared.TenantGuc;
+import com.tivnox.server.tenancy.EntitlementService;
 import com.tivnox.server.tenancy.TenantSettings;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -54,6 +55,7 @@ public class SessionService {
     private final CommandLog commands;
     private final UserDirectory users;
     private final TenantSettings settings;
+    private final EntitlementService entitlements;
     private final AuditWriter audit;
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
@@ -74,6 +76,7 @@ public class SessionService {
             CommandLog commands,
             UserDirectory users,
             TenantSettings settings,
+            EntitlementService entitlements,
             AuditWriter audit,
             ApplicationEventPublisher events,
             ObjectMapper json,
@@ -91,6 +94,7 @@ public class SessionService {
         this.commands = commands;
         this.users = users;
         this.settings = settings;
+        this.entitlements = entitlements;
         this.audit = audit;
         this.events = events;
         this.json = json;
@@ -115,6 +119,7 @@ public class SessionService {
             if (existing.isPresent()) {
                 return replay(existing.get(), stationId, "SESSION_START");
             }
+            entitlements.requireActivePlan(tenantId);
             stations.requireActive(stationId);
             if (store.findOpen(stationId).isPresent()) {
                 throw new ApiException(HttpStatus.CONFLICT, "SESSION_ACTIVE", "A session is already active.");
