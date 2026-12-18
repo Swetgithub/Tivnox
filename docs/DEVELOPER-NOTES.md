@@ -34,7 +34,7 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 ### Sessions and commands
 
-`SessionStateMachine` is pure and takes a `Clock`. `Deadlines.compute` anchors `start_at`, `paid_end_at`, and `lock_at`. `seconds-per-minute` is 60 in production and 1 in dev and test. Start returns 202 `{command_id, station}`. The console must wait for `command.result` (`APPLIED`, `REJECTED`, `EXPIRED`).
+`SessionStateMachine` is pure and takes a `Clock`. `Deadlines.compute` anchors `start_at`, `paid_end_at`, and `lock_at`. `TimeScale` reads `TIVNOX_TIME_SCALE` (default 1). Scale 1 means one owner minute lasts 60 seconds. Compression is never implied by `dev` or `test`. Phase 4 tests and Playwright set scale 60 explicitly. Start returns 202 `{command_id, station}`. The console must wait for `command.result` (`APPLIED`, `REJECTED`, `EXPIRED`).
 
 `CommandService.acknowledge` publishes `CommandResolved`. `ConsoleEvents` writes `{v, type: command.result, command_id, result, reason?}`. `PresenceSweeper.publishView` writes `{v, type: station.updated, station}`. `server.hello` is sent on connect with an empty payload. `station.removed` is not emitted.
 

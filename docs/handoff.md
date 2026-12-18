@@ -2,7 +2,8 @@
 
 - Engineering charter is in `AGENTS.md`.
 - Spec Section 22 records owner decisions of 2026-12-18 (FR-C17–FR-C24). Text only. Code is unchanged for those IDs.
-- Bug-fix work B1–B8 follows.
+- B1: time compression is `TIVNOX_TIME_SCALE`, default 1. Dev profile no longer turns minutes into seconds.
+- Bug-fix work B2–B8 follows.
 
 # Handoff (2026-12-12, after Phase 7)
 

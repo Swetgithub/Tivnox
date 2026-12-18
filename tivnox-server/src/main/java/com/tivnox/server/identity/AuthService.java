@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.tivnox.server.audit.AuditWriter;
+import com.tivnox.server.shared.TimeScale;
 import com.tivnox.server.shared.ApiException;
 import com.tivnox.server.shared.TenantContext;
 import com.tivnox.server.shared.TenantGuc;
@@ -40,6 +41,7 @@ public class AuthService {
     private final LoginRateLimiter rateLimiter;
     private final TotpService totp;
     private final Clock clock;
+    private final TimeScale timeScale;
     private final long refreshDays;
     private final List<String> allowedOrigins;
     private final SecureRandom random = new SecureRandom();
@@ -54,6 +56,7 @@ public class AuthService {
             LoginRateLimiter rateLimiter,
             TotpService totp,
             Clock clock,
+            TimeScale timeScale,
             @Value("${tivnox.jwt.refresh-days}") long refreshDays,
             @Value("${tivnox.cors.allowed-origins}") String allowedOrigins) {
         this.jdbc = jdbc;
@@ -65,6 +68,7 @@ public class AuthService {
         this.rateLimiter = rateLimiter;
         this.totp = totp;
         this.clock = clock;
+        this.timeScale = timeScale;
         this.refreshDays = refreshDays;
         this.allowedOrigins = List.of(allowedOrigins.split(",")).stream().map(String::trim).toList();
     }
@@ -229,7 +233,8 @@ public class AuthService {
                     from users u join tenants t on t.id = u.tenant_id
                     where u.id = ?
                     """,
-                    (rs, row) -> new Me(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), clock.instant()),
+                    (rs, row) -> new Me(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), clock.instant(),
+                            timeScale.scale(), timeScale.secondsPerOwnerMinute()),
                     userId));
         } finally {
             tenantContext.clear();
@@ -403,7 +408,8 @@ public class AuthService {
     public record Issued(String accessToken, String refreshToken, UUID refreshId, String setCookie) {
     }
 
-    public record Me(UUID id, String email, String role, String tenantName, Instant serverTime) {
+    public record Me(UUID id, String email, String role, String tenantName, Instant serverTime, int timeScale,
+            int secondsPerOwnerMinute) {
     }
 
     public static final String SET_COOKIE = HttpHeaders.SET_COOKIE;

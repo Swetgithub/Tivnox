@@ -75,6 +75,8 @@ export type Me = {
   role: "OWNER" | "STAFF";
   tenantName: string;
   serverTime: string;
+  timeScale: number;
+  secondsPerOwnerMinute: number;
 };
 
 export type StaffMember = {

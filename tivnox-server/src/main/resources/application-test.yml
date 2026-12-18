@@ -14,7 +14,6 @@ tivnox:
   realtime:
     websocket: false
   session:
-    seconds-per-minute: 1
     start-expiry-seconds: 5
 logging:
   level:

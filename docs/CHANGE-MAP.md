@@ -11,6 +11,7 @@ Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-
 | A command type | `SessionService`, `CommandService`, device payload maps, simulator `Engine.apply` | `Phase4SessionTest`, `SessionStateMachineTest` | Ack, retry, console pending state |
 | A protocol message | `contracts/device-protocol/v1/`, `DeviceSocketHandler`, `tivnox-simulator/simulator.ts`, `tivnox-display/engine` `Protocol.kt`, `DeviceConnection` | `ContractSchemaTest`, `ProtocolContractTest`, `Phase4SessionTest` | Pairing, hello, ack. Unknown fields are rejected |
 | Default paid or grace time | `SessionLimits`, tenant `default_grace_minutes`, Console presets in `StationDetail.tsx` | `SessionStateMachineTest`, settings tests in `Phase2IdentityTest` | Start and extend ranges (1–720 paid, 0–60 grace) |
+| Time compression | `TimeScale`, `TIVNOX_TIME_SCALE`, `application.yml` | `TimeScaleTest`, `TimeScaleDefaultTest` | Session length. Tests that need 1 min = 1 sec set `tivnox.session.time-scale=60` |
 | A user-facing Console string | `tivnox-console/src/lib/strings.ts` only | `npm test` | Every screen. Do not hard-code a new sentence in a component |
 | A role permission | `SecurityConfig` matchers, then the Console `me.role` checks | `Phase2IdentityTest` | Staff must not pair, rename, unlink, or open staff/audit/settings |
 | A migration | New `V5__….sql` only. Do not edit V1–V4 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
@@ -52,6 +53,6 @@ Server: `tivnox-server/src/main/resources/application.yml` plus `application-dev
 
 Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default).
 
-Dev profile sets `tivnox.session.seconds-per-minute` to 1. Production stays 60.
+Time compression is `TIVNOX_TIME_SCALE` (property `tivnox.session.time-scale`, default 1). Scale 1 is real time: one Console minute lasts 60 seconds. Scale 60 makes one Console minute last 1 second. A Spring profile never turns compression on. When scale is not 1, `/api/v1/auth/me` returns `timeScale` and `secondsPerOwnerMinute`, and the Console shows a red banner `TEST MODE: 1 min = N sec`.
 
 Console: `VITE_API_BASE` optional. Empty means same-origin `/api` through the Vite proxy to `127.0.0.1:8080`. The browser origin must be `http://localhost:5173` so the refresh cookie and CSRF origin check match. A hosted Console sets `VITE_API_BASE` to the server origin and that origin must be the CORS allowlist. Pilot notes are `docs/runbook.md`. Workflows were not executed.

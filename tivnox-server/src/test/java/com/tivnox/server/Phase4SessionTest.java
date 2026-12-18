@@ -64,6 +64,7 @@ class Phase4SessionTest {
         registry.add("tivnox.migration.username", provider::adminUsername);
         registry.add("tivnox.migration.password", provider::adminPassword);
         registry.add("tivnox.realtime.websocket", () -> "true");
+        registry.add("tivnox.session.time-scale", () -> "60");
     }
 
     @LocalServerPort

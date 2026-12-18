@@ -30,6 +30,7 @@ import com.tivnox.server.session.domain.Deadlines;
 import com.tivnox.server.session.domain.SessionLimits;
 import com.tivnox.server.session.domain.SessionState;
 import com.tivnox.server.session.domain.SessionStateMachine;
+import com.tivnox.server.shared.TimeScale;
 import com.tivnox.server.session.infra.SessionStore;
 import com.tivnox.server.session.infra.SessionStore.SessionRow;
 import com.tivnox.server.shared.AfterCommit;
@@ -59,7 +60,7 @@ public class SessionService {
     private final Clock clock;
     private final SessionStateMachine machine = new SessionStateMachine();
     private final MeterRegistry meters;
-    private final int secondsPerMinute;
+    private final TimeScale timeScale;
     private final int countdownSeconds;
     private final int expiredDisplaySeconds;
     private final int startExpirySeconds;
@@ -78,7 +79,7 @@ public class SessionService {
             ObjectMapper json,
             Clock clock,
             MeterRegistry meters,
-            @Value("${tivnox.session.seconds-per-minute}") int secondsPerMinute,
+            TimeScale timeScale,
             @Value("${tivnox.session.countdown-seconds}") int countdownSeconds,
             @Value("${tivnox.session.expired-display-seconds}") int expiredDisplaySeconds,
             @Value("${tivnox.session.start-expiry-seconds}") int startExpirySeconds) {
@@ -95,7 +96,7 @@ public class SessionService {
         this.json = json;
         this.clock = clock;
         this.meters = meters;
-        this.secondsPerMinute = secondsPerMinute;
+        this.timeScale = timeScale;
         this.countdownSeconds = countdownSeconds;
         this.expiredDisplaySeconds = expiredDisplaySeconds;
         this.startExpirySeconds = startExpirySeconds;
@@ -118,8 +119,8 @@ public class SessionService {
             if (store.findOpen(stationId).isPresent()) {
                 throw new ApiException(HttpStatus.CONFLICT, "SESSION_ACTIVE", "A session is already active.");
             }
-            int paidSeconds = SessionLimits.seconds(paidMinutes, secondsPerMinute);
-            int graceSeconds = SessionLimits.seconds(graceMinutes, secondsPerMinute);
+            int paidSeconds = SessionLimits.seconds(paidMinutes, timeScale.secondsPerMinute());
+            int graceSeconds = SessionLimits.seconds(graceMinutes, timeScale.secondsPerMinute());
             Deadlines deadlines = Deadlines.compute(now(), countdownSeconds, paidSeconds, graceSeconds);
             UUID sessionId = UUID.randomUUID();
             try {
@@ -171,7 +172,7 @@ public class SessionService {
             SessionState state = SessionState.valueOf(open.state());
             SessionStateMachine.Extension extension;
             try {
-                extension = machine.extend(state, open.paidEndAt(), open.lockAt(), SessionLimits.seconds(addMinutes, secondsPerMinute),
+                extension = machine.extend(state, open.paidEndAt(), open.lockAt(), SessionLimits.seconds(addMinutes, timeScale.secondsPerMinute()),
                         open.extendedSeconds(), now());
             } catch (IllegalStateException exception) {
                 throw new ApiException(HttpStatus.CONFLICT, "INVALID_STATE", "The session cannot be extended in this state.");

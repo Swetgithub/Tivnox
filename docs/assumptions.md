@@ -31,6 +31,6 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-25 | `started_by` in the station view is the acting user's email. Section 6.3 has no display-name column. |
 | A-26 | Station names are 1–80 characters, unique per tenant ignoring case, among stations that are not archived. The spec requires uniqueness and does not set a length. |
 | A-27 | Device tokens have no time-to-live in Sections 8 or 10. Unlink revokes them. A revoked device is rejected with HTTP 401. |
-| A-28 | Dev and test set `tivnox.session.seconds-per-minute` to 1 so one paid minute lasts one second (Section 14.1). Production uses 60. The API still takes minutes. |
+| A-28 | `TIVNOX_TIME_SCALE` default 1 means real time. Compression is explicit. Scale 60 makes one paid minute last one second for simulator and Playwright. A profile never turns compression on. The API still takes minutes. |
 | A-29 | Only `SESSION_START` expires, at `start_at` plus 30 seconds (A-08). `LOCK_NOW` and `SESSION_EXTEND` stay pending until the device acknowledges them. |
 | A-30 | The same idempotency key returns the original command and does not apply a different body. |

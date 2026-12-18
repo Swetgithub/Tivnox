@@ -7,5 +7,3 @@ logging:
 tivnox:
   security:
     require-tls: false
-  session:
-    seconds-per-minute: 1

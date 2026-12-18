@@ -82,6 +82,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   color: var(--ink);
   border-bottom: 1px solid var(--line);
 }
+.banner.test-mode {
+  background: #8d2f2a;
+  color: #fff;
+  font-weight: 700;
+}
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field input, .field select {
   min-height: 44px;

@@ -26,6 +26,7 @@ export default defineConfig({
         GRADLE_USER_HOME: "D:\\gradle",
         SPRING_PROFILES_ACTIVE: "dev",
         TIVNOX_POSTGRES_EMBEDDED: "true",
+        TIVNOX_TIME_SCALE: "60",
       },
     },
     {

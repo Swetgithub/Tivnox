@@ -67,6 +67,11 @@ export function Shell() {
       <a className="skip" href="#main">
         {t.product}
       </a>
+      {(me.timeScale ?? 1) !== 1 ? (
+        <div className="banner test-mode px-4 py-3 text-sm" role="alert">
+          {t.testModeBanner.replace("{n}", String(me.secondsPerOwnerMinute ?? 60 / me.timeScale))}
+        </div>
+      ) : null}
       {live !== "live" ? <Banner>{t.reconnecting}</Banner> : null}
       <header className="app-header flex flex-wrap items-center justify-between gap-3 border-x-0 border-t-0 px-4 py-3">
         <div>

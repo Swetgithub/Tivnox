@@ -146,4 +146,5 @@ export const t = {
   ownerOnly: "Only the owner can do this.",
   required: "Required",
   statusChanged: "Station status changed",
+  testModeBanner: "TEST MODE: 1 min = {n} sec",
 } as const;

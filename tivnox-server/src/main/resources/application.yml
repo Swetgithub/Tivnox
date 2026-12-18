@@ -53,7 +53,7 @@ tivnox:
   device:
     ws-connect-max-per-minute: 30
   session:
-    seconds-per-minute: 60
+    time-scale: ${TIVNOX_TIME_SCALE:1}
     countdown-seconds: 3
     expired-display-seconds: 10
     start-expiry-seconds: 30
