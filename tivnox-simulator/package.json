@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "ws": "8.18.3"
+    "ws": "8.23.3"
   },
   "description": "Device simulator for the Section 14.1 scenarios.",
   "scripts": {
