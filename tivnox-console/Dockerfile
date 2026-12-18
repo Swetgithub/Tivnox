@@ -12,6 +12,7 @@ RUN npm run build
 
 FROM nginx/nginx-unprivileged:stable-alpine
 USER root
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY docker-entrypoint.d/40-tivnox-config.sh /docker-entrypoint.d/40-tivnox-config.sh
 COPY --from=build /src/dist /usr/share/nginx/html
