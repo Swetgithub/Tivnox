@@ -14,7 +14,7 @@ export function AuditPage() {
     return <StateBlock title={t.ownerOnly} />;
   }
   if (audit.isPending) {
-    return <p>{t.loading}</p>;
+    return <StateBlock title={t.loading} />;
   }
   if (audit.isError) {
     return <StateBlock title={t.genericError} action={{ label: t.retry, onClick: () => void audit.refetch() }} />;

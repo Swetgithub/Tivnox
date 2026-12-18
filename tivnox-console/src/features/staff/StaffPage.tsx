@@ -36,7 +36,7 @@ export function StaffPage() {
     return <StateBlock title={t.ownerOnly} />;
   }
   if (staff.isPending) {
-    return <p>{t.loading}</p>;
+    return <StateBlock title={t.loading} />;
   }
   if (staff.isError) {
     return <StateBlock title={t.genericError} action={{ label: t.retry, onClick: () => void staff.refetch() }} />;

@@ -77,7 +77,9 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-      <h1 className="text-3xl">{t.product}</h1>
+      <h1 className="text-3xl">
+        <Link to="/login">{t.product}</Link>
+      </h1>
       <p className="muted mt-2 text-sm">{t.pairStep3}</p>
       {params.get("idle") ? <p className="mt-4 text-sm" role="status">{t.idle}</p> : null}
       <form className="mt-8 space-y-4" onSubmit={form.handleSubmit((values) => login.mutate(values))}>
@@ -106,9 +108,6 @@ export function LoginPage() {
           {login.isPending ? t.signingIn : t.signIn}
         </button>
       </form>
-      <p className="sr-only">
-        <Link to="/">{t.product}</Link>
-      </p>
     </main>
   );
 }

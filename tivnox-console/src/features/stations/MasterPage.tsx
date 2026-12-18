@@ -25,7 +25,7 @@ export function MasterPage() {
   const selected = params.get("station");
 
   if (stations.isPending) {
-    return <p>{t.loading}</p>;
+    return <StateBlock title={t.loading} />;
   }
   if (stations.isError) {
     return <StateBlock title={t.genericError} action={{ label: t.retry, onClick: () => void stations.refetch() }} />;

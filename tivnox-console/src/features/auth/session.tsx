@@ -59,7 +59,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   if (boot.isPending) {
-    return <p className="p-8">{t.loading}</p>;
+    return <p className="p-8" role="status">{t.loading}</p>;
   }
   if (boot.isError || !boot.data) {
     return <Navigate to="/login" replace />;

@@ -76,8 +76,15 @@ export function Shell() {
       {live !== "live" ? <Banner>{t.reconnecting}</Banner> : null}
       <header className="app-header flex flex-wrap items-center justify-between gap-3 border-x-0 border-t-0 px-4 py-3">
         <div>
-          <p className="text-sm tracking-wide">{t.product}</p>
+          <Link className="text-sm tracking-wide" to="/">
+            {t.product}
+          </Link>
           <h1 className="text-xl">{me.tenantName}</h1>
+          {location.pathname !== "/" ? (
+            <p className="mt-1 text-sm">
+              <Link to="/">{t.backHome}</Link>
+            </p>
+          ) : null}
           {location.pathname === "/" && stations.data ? (
             <p className="muted text-sm">{summaryLine(stations.data.items)}</p>
           ) : null}

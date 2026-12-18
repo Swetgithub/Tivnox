@@ -31,7 +31,7 @@ test("login, add a station, start, extend, and lock", async ({ page }) => {
     await expect(dialog.getByText("Running", { exact: true })).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "+15" }).click();
     await page.getByRole("button", { name: "Extend", exact: true }).click();
-    await expect(dialog.getByText("Done", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText("The TV applied the command.", { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Lock now" })).toBeEnabled({ timeout: 20_000 });
     await expect(page).not.toHaveURL(/login/);
     await page.getByRole("button", { name: "Lock now" }).click();
