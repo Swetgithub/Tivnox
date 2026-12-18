@@ -22,14 +22,20 @@ public class AuditWriter {
     }
 
     public void record(UUID tenantId, String actorType, UUID actorId, String action, String targetType, UUID targetId, String ip) {
+        record(tenantId, actorType, actorId, action, targetType, targetId, ip, "{}");
+    }
+
+    public void record(UUID tenantId, String actorType, UUID actorId, String action, String targetType, UUID targetId, String ip,
+            String metadataJson) {
         tenantContext.set(tenantId);
         try {
             transactions.executeWithoutResult(status -> jdbc.update(
                     """
-                    insert into audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, ip)
-                    values (?, ?, ?, ?, ?, ?, ?)
+                    insert into audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, ip, metadata)
+                    values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))
                     """,
-                    tenantId, actorType, actorId, action, targetType, targetId, ip));
+                    tenantId, actorType, actorId, action, targetType, targetId, ip,
+                    metadataJson == null || metadataJson.isBlank() ? "{}" : metadataJson));
         } finally {
             tenantContext.clear();
         }

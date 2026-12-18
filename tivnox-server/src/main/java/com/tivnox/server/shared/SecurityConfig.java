@@ -44,7 +44,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/device/pairing/**", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/stations", "/api/v1/stations/*").hasAnyRole("OWNER", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/v1/stations/*/sessions").hasAnyRole("OWNER", "STAFF")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/stations/*/sessions", "/api/v1/stations/*/sessions/current/extend", "/api/v1/stations/*/lock")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/stations/*/sessions", "/api/v1/stations/*/sessions/current/extend",
+                                "/api/v1/stations/*/lock", "/api/v1/stations/*/release")
                                 .hasAnyRole("OWNER", "STAFF")
                         .requestMatchers("/api/v1/stations/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/audit/**", "/api/v1/settings/**").hasRole("OWNER")

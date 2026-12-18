@@ -59,6 +59,16 @@ public class SessionController {
         return accepted(jwt, stationId, commandId);
     }
 
+    @PostMapping("/release")
+    ResponseEntity<Map<String, Object>> release(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID stationId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            HttpServletRequest request) {
+        UUID commandId = sessions.release(tenant(jwt), actor(jwt), stationId, idempotencyKey, request.getRemoteAddr());
+        return accepted(jwt, stationId, commandId);
+    }
+
     @PostMapping("/lock")
     ResponseEntity<Map<String, Object>> lock(
             @AuthenticationPrincipal Jwt jwt,

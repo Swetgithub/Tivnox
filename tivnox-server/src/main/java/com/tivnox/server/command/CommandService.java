@@ -16,6 +16,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tivnox.server.command.infra.CommandStore;
 import com.tivnox.server.command.infra.CommandStore.Open;
+import com.tivnox.server.session.SessionService;
 import com.tivnox.server.shared.AfterCommit;
 import com.tivnox.server.shared.TenantContext;
 import com.tivnox.server.shared.TenantGuc;
@@ -35,6 +36,7 @@ public class CommandService {
     private final ObjectMapper json;
     private final Clock clock;
     private final MeterRegistry meters;
+    private final SessionService sessions;
     private final long retryAfterSeconds;
 
     public CommandService(
@@ -46,6 +48,7 @@ public class CommandService {
             ObjectMapper json,
             Clock clock,
             MeterRegistry meters,
+            SessionService sessions,
             @Value("${tivnox.session.retry-after-seconds}") long retryAfterSeconds) {
         this.store = store;
         this.jdbc = jdbc;
@@ -55,6 +58,7 @@ public class CommandService {
         this.json = json;
         this.clock = clock;
         this.meters = meters;
+        this.sessions = sessions;
         this.retryAfterSeconds = retryAfterSeconds;
     }
 
@@ -86,8 +90,12 @@ public class CommandService {
                     "select station_id from commands where id = ?",
                     rs -> rs.next() ? rs.getObject(1, UUID.class) : null,
                     commandId);
+            String type = store.type(commandId).orElse("");
             if (stationId != null) {
                 AfterCommit.run(() -> events.publishEvent(new CommandResolved(tenantId, stationId, commandId, result, trimmed)));
+                if ("REJECTED".equals(result) && "RELEASE".equals(type)) {
+                    AfterCommit.run(() -> sessions.revertRejectedRelease(tenantId, stationId));
+                }
             }
             return null;
         });

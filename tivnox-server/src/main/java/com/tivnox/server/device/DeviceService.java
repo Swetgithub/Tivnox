@@ -247,7 +247,24 @@ public class DeviceService {
     }
 
     private static SeenDevice seen(com.tivnox.server.device.infra.DeviceStore.ActiveDevice device) {
-        return new SeenDevice(device.id(), device.appVersion(), device.capabilitiesJson(), device.lastSeenAt());
+        return new SeenDevice(device.id(), device.appVersion(), device.capabilitiesJson(), device.lastSeenAt(), device.healthJson());
+    }
+
+    public void recordLocalRelease(UUID tenantId, UUID deviceId, UUID stationId) {
+        audit.record(tenantId, "DEVICE", deviceId, "LOCAL_RELEASE", "station", stationId, null,
+                "{\"event\":\"local_release\"}");
+    }
+
+    public void recordHealth(UUID tenantId, UUID deviceId, String healthJson) {
+        tenantContext.set(tenantId);
+        try {
+            transactions.executeWithoutResult(status -> {
+                TenantGuc.apply(jdbc, tenantId);
+                store.replaceHealth(deviceId, healthJson);
+            });
+        } finally {
+            tenantContext.clear();
+        }
     }
 
     public Instant now() {
@@ -281,7 +298,7 @@ public class DeviceService {
     public record Paired(UUID stationId, UUID deviceId) {
     }
 
-    public record SeenDevice(UUID id, String appVersion, String capabilitiesJson, Instant lastSeenAt) {
+    public record SeenDevice(UUID id, String appVersion, String capabilitiesJson, Instant lastSeenAt, String healthJson) {
     }
 
     public record AuthenticatedDevice(UUID id, UUID tenantId, UUID stationId, boolean revoked, String appVersion, String capabilitiesJson) {

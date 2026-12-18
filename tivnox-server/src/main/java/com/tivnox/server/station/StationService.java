@@ -194,7 +194,7 @@ public class StationService implements StationViews {
             if (!online) {
                 viewState = "OFFLINE";
             } else if (open == null) {
-                viewState = "LOCKED";
+                viewState = "RELEASED".equals(row.commandedState()) ? "RELEASED" : "LOCKED";
             } else {
                 viewState = open.state();
             }
@@ -215,6 +215,7 @@ public class StationService implements StationViews {
             deviceBody.put("app_version", device.appVersion());
             body.put("device", deviceBody);
         }
+        body.put("device_health", parseHealth(device == null ? null : device.healthJson()));
         body.put("session", open == null ? null : open.asMap());
         if (pending == null) {
             body.put("pending_command", null);
@@ -227,5 +228,28 @@ public class StationService implements StationViews {
         }
         body.put("server_time", now.toString());
         return body;
+    }
+
+    private Map<String, Object> parseHealth(String healthJson) {
+        LinkedHashMap<String, Object> health = new LinkedHashMap<>();
+        health.put("failed", List.of());
+        if (healthJson == null || healthJson.isBlank() || "{}".equals(healthJson)) {
+            return health;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(healthJson);
+            if (node.path("failed").isArray()) {
+                List<String> failed = new java.util.ArrayList<>();
+                node.path("failed").forEach(item -> {
+                    if (item.isTextual() && !item.asText().isBlank()) {
+                        failed.add(item.asText());
+                    }
+                });
+                health.put("failed", failed);
+            }
+        } catch (Exception ignored) {
+            health.put("failed", List.of());
+        }
+        return health;
     }
 }

@@ -24,9 +24,9 @@ public class StationStore {
 
     public Optional<StationRow> find(UUID id) {
         List<StationRow> rows = jdbc.query(
-                "select id, tenant_id, name, control_mode, archived_at is not null from stations where id = ?",
+                "select id, tenant_id, name, control_mode, archived_at is not null, commanded_state from stations where id = ?",
                 (rs, row) -> new StationRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                        rs.getString(4), rs.getBoolean(5)),
+                        rs.getString(4), rs.getBoolean(5), rs.getString(6)),
                 id);
         return rows.stream().findFirst();
     }
@@ -34,14 +34,14 @@ public class StationStore {
     public List<StationRow> list(String cursor, int limit) {
         return jdbc.query(
                 """
-                select id, tenant_id, name, control_mode, false
+                select id, tenant_id, name, control_mode, false, commanded_state
                 from stations
                 where archived_at is null and (?::text is null or lower(name) > lower(?))
                 order by lower(name)
                 limit ?
                 """,
                 (rs, row) -> new StationRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                        rs.getString(4), false),
+                        rs.getString(4), false, rs.getString(6)),
                 cursor, cursor, limit);
     }
 
@@ -53,6 +53,16 @@ public class StationStore {
         return jdbc.update("update stations set archived_at = now() where id = ? and archived_at is null", id);
     }
 
-    public record StationRow(UUID id, UUID tenantId, String name, String controlMode, boolean archived) {
+    public String commandedState(UUID id) {
+        List<String> rows = jdbc.query("select commanded_state from stations where id = ?",
+                (rs, row) -> rs.getString(1), id);
+        return rows.stream().findFirst().orElse("LOCKED");
+    }
+
+    public int setCommandedState(UUID id, String state) {
+        return jdbc.update("update stations set commanded_state = ? where id = ? and archived_at is null", state, id);
+    }
+
+    public record StationRow(UUID id, UUID tenantId, String name, String controlMode, boolean archived, String commandedState) {
     }
 }

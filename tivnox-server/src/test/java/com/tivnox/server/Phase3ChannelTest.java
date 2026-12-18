@@ -216,10 +216,10 @@ class Phase3ChannelTest {
         Collector device = new Collector();
         WebSocketSession session = deviceSocket(deviceToken, device);
         session.sendMessage(new TextMessage(hello(deviceId)));
-        assertThat(await(device, "hello_ack")).contains("\"state\":\"LOCKED\"");
-        String locked = mockMvc.perform(get("/api/v1/stations/" + stationId).header("Authorization", "Bearer " + ownerA))
+        assertThat(await(device, "hello_ack")).contains("\"state\":\"RELEASED\"");
+        String released = mockMvc.perform(get("/api/v1/stations/" + stationId).header("Authorization", "Bearer " + ownerA))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(locked).contains("\"view_state\":\"LOCKED\"");
+        assertThat(released).contains("\"view_state\":\"RELEASED\"");
 
         session.sendMessage(new TextMessage("{\"v\":1,\"type\":\"heartbeat\",\"id\":\"" + UUID.randomUUID() + "\",\"ts\":\"2026-12-12T00:00:00Z\",\"payload\":{}}"));
         session.close();

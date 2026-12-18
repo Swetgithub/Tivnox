@@ -324,14 +324,15 @@ class Phase4SessionTest {
         operator.createTenantAndOwner("Simulator", email, PASSWORD);
         Path script = Path.of("..", "tivnox-simulator", "simulator.ts").toAbsolutePath();
         for (String scenario : List.of(
-                "normal", "drop-connection", "slow-ack", "reject-command", "never-ack", "reboot", "clock-jump", "revoked-token")) {
+                "normal", "drop-connection", "slow-ack", "reject-command", "never-ack", "reboot", "clock-jump", "revoked-token",
+                "released-boot", "offline-local-release")) {
             ProcessBuilder builder = new ProcessBuilder("node", "--experimental-strip-types", script.toString(), "--scenario", scenario);
             builder.redirectErrorStream(true);
             builder.environment().put("TIVNOX_BASE_URL", "http://127.0.0.1:" + port);
             builder.environment().put("TIVNOX_EMAIL", email);
             builder.environment().put("TIVNOX_PASSWORD", PASSWORD);
             Process process = builder.start();
-            boolean finished = process.waitFor(50, TimeUnit.SECONDS);
+            boolean finished = process.waitFor(80, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
             }

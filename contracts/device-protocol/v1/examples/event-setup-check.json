@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "event",
+  "id": "6f1c9c2e-3b2a-4d1e-9f0a-999999999999",
+  "ts": "2026-12-18T12:31:00Z",
+  "payload": {
+    "name": "setup_check",
+    "failed": ["overlay", "boot_receiver"]
+  }
+}

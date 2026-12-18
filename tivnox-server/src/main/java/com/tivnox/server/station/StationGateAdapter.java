@@ -26,4 +26,20 @@ public class StationGateAdapter implements StationGate {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "That station does not exist.");
         }
     }
+
+    @Override
+    public String commandedState(UUID stationId) {
+        requireActive(stationId);
+        String state = store.commandedState(stationId);
+        return "RELEASED".equals(state) ? "RELEASED" : "LOCKED";
+    }
+
+    @Override
+    public void setCommandedState(UUID stationId, String state) {
+        requireActive(stationId);
+        if (!"LOCKED".equals(state) && !"RELEASED".equals(state)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "The request is invalid.");
+        }
+        store.setCommandedState(stationId, state);
+    }
 }

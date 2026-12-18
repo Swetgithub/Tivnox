@@ -209,6 +209,7 @@ public class SessionService {
                 store.complete(open.get().id(), now(), "LOCKED_BY_USER");
                 sessionId = open.get().id();
             }
+            stations.setCommandedState(stationId, "LOCKED");
             String payload = write(Map.of("cmd", "LOCK_NOW", "reason", "LOCKED_BY_USER"));
             UUID commandId = insertCommand(tenantId, stationId, sessionId, actorId, "LOCK_NOW", idempotencyKey, payload, null);
             publish(tenantId, stationId);
@@ -217,6 +218,30 @@ public class SessionService {
         });
         if (outcome.created()) {
             audit.record(tenantId, "USER", actorId, "LOCK", "station", stationId, ip);
+        }
+        return outcome.commandId();
+    }
+
+    public UUID release(UUID tenantId, UUID actorId, UUID stationId, String idempotencyKey, String ip) {
+        checkKey(idempotencyKey);
+        Outcome outcome = inTenant(tenantId, () -> {
+            Optional<CommandLog.StoredCommand> existing = commands.findByKey(idempotencyKey);
+            if (existing.isPresent()) {
+                return replay(existing.get(), stationId, "RELEASE");
+            }
+            stations.requireActive(stationId);
+            if (store.findOpen(stationId).isPresent()) {
+                throw new ApiException(HttpStatus.CONFLICT, "SESSION_ACTIVE", "A session is already active.");
+            }
+            stations.setCommandedState(stationId, "RELEASED");
+            String payload = write(Map.of("cmd", "RELEASE"));
+            UUID commandId = insertCommand(tenantId, stationId, null, actorId, "RELEASE", idempotencyKey, payload, null);
+            publish(tenantId, stationId);
+            meters.counter("tivnox.session.transitions", "to", "RELEASED").increment();
+            return new Outcome(commandId, true);
+        });
+        if (outcome.created()) {
+            audit.record(tenantId, "USER", actorId, "RELEASE", "station", stationId, ip);
         }
         return outcome.commandId();
     }
@@ -254,7 +279,7 @@ public class SessionService {
     public Snapshot snapshotWithin(UUID stationId) {
         return store.findOpen(stationId)
                 .map(row -> new Snapshot(row.state(), toOpen(row).asMap()))
-                .orElse(new Snapshot("LOCKED", null));
+                .orElseGet(() -> new Snapshot(stations.commandedState(stationId), null));
     }
 
     public void reportDeviceState(UUID tenantId, UUID stationId, String state) {
@@ -295,8 +320,32 @@ public class SessionService {
             }
             if (store.complete(open.id(), now(), "UNPAIRED") > 0) {
                 commands.expireOpen(event.tenantId(), event.stationId());
+                stations.setCommandedState(event.stationId(), "LOCKED");
                 publish(event.tenantId(), event.stationId());
                 meters.counter("tivnox.session.transitions", "to", "UNPAIRED").increment();
+            }
+            return null;
+        });
+    }
+
+    @EventListener
+    public void onPaired(DeviceChanged event) {
+        if (event.unpair() || event.stationId() == null) {
+            return;
+        }
+        inTenant(event.tenantId(), () -> {
+            stations.setCommandedState(event.stationId(), "RELEASED");
+            publish(event.tenantId(), event.stationId());
+            return null;
+        });
+    }
+
+    public void revertRejectedRelease(UUID tenantId, UUID stationId) {
+        inTenant(tenantId, () -> {
+            if (store.findOpen(stationId).isEmpty()) {
+                stations.setCommandedState(stationId, "LOCKED");
+                publish(tenantId, stationId);
+                log.info("release.rejected station={}", stationId);
             }
             return null;
         });
@@ -319,6 +368,7 @@ public class SessionService {
         }
         if (next == SessionState.LOCKED) {
             store.complete(row.id(), now, "COMPLETED");
+            stations.setCommandedState(row.stationId(), "LOCKED");
         } else {
             store.updateState(row.id(), next.name());
         }

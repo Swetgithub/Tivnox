@@ -139,6 +139,7 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
             ack.put("heartbeat_interval_seconds", 30);
             ack.put("session", snapshot.session());
             ack.put("state", snapshot.state());
+            ack.put("commanded_state", snapshot.state());
             send(session, "hello_ack", ack);
             String reported = payload.path("state").asText("");
             if (!reported.isBlank() && !reported.equals(snapshot.state())) {
@@ -171,8 +172,8 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
         }
         if ("state".equals(type)) {
             String reported = node.path("payload").path("state").asText("");
-            if (!reported.equals("LOCKED") && !reported.equals("STARTING") && !reported.equals("RUNNING")
-                    && !reported.equals("GRACE") && !reported.equals("EXPIRED")) {
+            if (!reported.equals("LOCKED") && !reported.equals("RELEASED") && !reported.equals("STARTING")
+                    && !reported.equals("RUNNING") && !reported.equals("GRACE") && !reported.equals("EXPIRED")) {
                 send(session, "error", Map.of("code", "PROTOCOL"));
                 return;
             }
@@ -180,8 +181,14 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
             presence.markOnline(stationId);
             return;
         }
-        if ("heartbeat".equals(type) || "event".equals(type)) {
+        if ("heartbeat".equals(type)) {
             presence.markOnline(stationId);
+            return;
+        }
+        if ("event".equals(type)) {
+            handleEvent(tenantId, deviceId, stationId, node.path("payload"));
+            presence.markOnline(stationId);
+            presence.publishView(tenantId, stationId);
             return;
         }
         send(session, "error", Map.of("code", "PROTOCOL"));
@@ -190,6 +197,24 @@ public class DeviceSocketHandler extends TextWebSocketHandler implements Handsha
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         sockets.remove(id(session, "deviceId"), session);
+    }
+
+    private void handleEvent(UUID tenantId, UUID deviceId, UUID stationId, JsonNode payload) {
+        String name = payload.path("name").asText("");
+        if (name.isBlank() || name.length() > 64) {
+            return;
+        }
+        if ("local_release".equals(name)) {
+            devices.recordLocalRelease(tenantId, deviceId, stationId);
+        }
+        if ("setup_check".equals(name) || "permission_missing".equals(name) || "overlay_failed".equals(name)
+                || "mute_failed".equals(name) || "boot_failed".equals(name)) {
+            try {
+                devices.recordHealth(tenantId, deviceId, json.writeValueAsString(payload));
+            } catch (Exception exception) {
+                devices.recordHealth(tenantId, deviceId, "{\"failed\":[\"" + name + "\"]}");
+            }
+        }
     }
 
     private void send(WebSocketSession session, String type, Object payload) throws IOException {

@@ -29,6 +29,7 @@ class ContractSchemaTest {
                 "/api/v1/stations/{id}/sessions",
                 "/api/v1/stations/{id}/sessions/current/extend",
                 "/api/v1/stations/{id}/lock",
+                "/api/v1/stations/{id}/release",
                 "/api/v1/auth/2fa/setup",
                 "/api/v1/auth/2fa/enable",
                 "/api/v1/auth/2fa/disable")) {
@@ -41,7 +42,9 @@ class ContractSchemaTest {
         JsonNode schema = json.readTree(CONTRACTS.resolve("device-protocol/v1/envelope.schema.json").toFile());
         for (String name : List.of(
                 "hello.json", "hello-ack.json", "heartbeat.json", "unpair.json", "error.json",
-                "session-start.json", "session-extend.json", "lock-now.json", "ack.json", "sync.json")) {
+                "session-start.json", "session-extend.json", "lock-now.json", "ack.json", "sync.json",
+                "release.json", "hello-ack-locked.json", "sync-released.json", "event-local-release.json",
+                "event-setup-check.json")) {
             JsonNode message = json.readTree(CONTRACTS.resolve("device-protocol/v1/examples").resolve(name).toFile());
             assertMatches(schema, message);
         }

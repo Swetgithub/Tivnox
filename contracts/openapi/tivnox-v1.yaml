@@ -219,7 +219,7 @@ paths:
         "409": { description: NO_SESSION or INVALID_STATE }
   /api/v1/stations/{id}/lock:
     post:
-      summary: Lock now
+      summary: Lock now. Works in any state, including during a session.
       parameters:
         - in: header
           name: Idempotency-Key
@@ -227,6 +227,17 @@ paths:
           schema: { type: string }
       responses:
         "202": { description: command_id and station view }
+  /api/v1/stations/{id}/release:
+    post:
+      summary: Release the station so the TV behaves as a normal TV. Rejected while a session is active.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: command_id and station view }
+        "409": { description: SESSION_ACTIVE }
   /api/v1/realtime/tickets:
     post:
       summary: Single-use console WebSocket ticket
@@ -270,8 +281,14 @@ components:
         name: { type: string }
         control_mode: { type: string, enum: [AGENT, GATEWAY] }
         control_level: { type: string, enum: [FULL, BASIC] }
-        view_state: { type: string, enum: [NO_DEVICE, OFFLINE, LOCKED, STARTING, RUNNING, GRACE, EXPIRED] }
+        view_state: { type: string, enum: [NO_DEVICE, OFFLINE, LOCKED, RELEASED, STARTING, RUNNING, GRACE, EXPIRED] }
         device: { nullable: true }
+        device_health:
+          type: object
+          properties:
+            failed:
+              type: array
+              items: { type: string }
         session: { nullable: true }
         pending_command: { nullable: true }
         server_time: { type: string, format: date-time }

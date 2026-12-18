@@ -159,6 +159,11 @@ public class CommandStore {
         return rows.stream().findFirst();
     }
 
+    public Optional<String> type(UUID id) {
+        List<String> rows = jdbc.query("select type from commands where id = ?", (rs, row) -> rs.getString(1), id);
+        return rows.stream().findFirst();
+    }
+
     public record CommandRow(UUID id, UUID stationId, String type, UUID sessionId) {
     }
 

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "cmd",
+  "id": "6f1c9c2e-3b2a-4d1e-9f0a-666666666667",
+  "ts": "2026-12-18T12:00:02Z",
+  "payload": {
+    "cmd": "SYNC",
+    "state": "RELEASED",
+    "session": null
+  }
+}

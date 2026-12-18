@@ -80,12 +80,12 @@ public class DeviceStore {
     public Optional<ActiveDevice> activeForStation(UUID stationId) {
         List<ActiveDevice> rows = jdbc.query(
                 """
-                select id, app_version, capabilities::text, last_seen_at, revoked_at
+                select id, app_version, capabilities::text, last_seen_at, revoked_at, health_json::text
                 from devices
                 where station_id = ? and revoked_at is null
                 """,
                 (rs, row) -> new ActiveDevice(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
-                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()),
+                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant(), rs.getString(6)),
                 stationId);
         return rows.stream().findFirst();
     }
@@ -98,6 +98,12 @@ public class DeviceStore {
         jdbc.update(
                 "update devices set app_version = ?, capabilities = cast(? as jsonb), last_seen_at = now() where id = ? and revoked_at is null",
                 appVersion, capabilitiesJson, deviceId);
+    }
+
+    public void replaceHealth(UUID deviceId, String healthJson) {
+        jdbc.update(
+                "update devices set health_json = cast(? as jsonb) where id = ? and revoked_at is null",
+                healthJson, deviceId);
     }
 
     public boolean revoke(UUID stationId) {
@@ -132,7 +138,7 @@ public class DeviceStore {
             String capabilitiesJson) {
     }
 
-    public record ActiveDevice(UUID id, String appVersion, String capabilitiesJson, Instant lastSeenAt) {
+    public record ActiveDevice(UUID id, String appVersion, String capabilitiesJson, Instant lastSeenAt, String healthJson) {
     }
 
     public record StaleDevice(UUID deviceId, UUID tenantId, UUID stationId) {
