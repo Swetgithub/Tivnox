@@ -2,7 +2,7 @@
 
 Verified against the code on `feature/remaining`.
 
-Section 22 FR-C17–FR-C24 are in the code. Platform cross-tenant access is ADR 0009. Mail is ADR 0010.
+Section 22 FR-C17–FR-C24 are in the code. Platform cross-tenant access is ADR 0009. Mail is ADR 0010. The server is Spring Boot 4.2.1 with `spring-webmvc` 7.1.1 (ADR 0011).
 
 | I want to change | Files | Tests | What can break |
 |---|---|---|---|
@@ -20,6 +20,7 @@ Section 22 FR-C17–FR-C24 are in the code. Platform cross-tenant access is ADR 
 | A migration | New `V8__….sql` only. Do not edit V1–V7 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
 | Invite, reset, or plan limits | `InviteResetService`, `PlatformService`, `EntitlementService`, `V7` | `Phase22InviteTest` | Login, pairing, start, refresh revocation |
 | Dev data directory | `EmbeddedPostgresPostProcessor`, `TIVNOX_DATA_DIR` | Restart the dev server | A changed V7 checksum on an existing `.tivnox-data` directory |
+| Spring Boot or a scanned library | `tivnox-server/gradle/libs.versions.toml`, `build.gradle.kts`, ADR 0011 | `gradlew test`, then the image scan in `docker.yml` | Boot 4 starter names, Jackson 2 compatibility properties, Testcontainers 2 imports |
 | Docker images or the compose stack | `tivnox-server/Dockerfile`, `tivnox-console/Dockerfile`, `tivnox-console/nginx.conf`, `infra/docker-compose.yml`, `infra/postgres/init.sql` | `.github/workflows/docker.yml` builds, scans, and runs `scripts/smoke-test.sh`. Not run on this PC | Refresh cookie and CSRF need the Console origin. `init.sql` runs only on an empty volume |
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
 | Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |

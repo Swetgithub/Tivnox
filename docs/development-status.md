@@ -14,6 +14,7 @@
 - 2026-12-18 Section 22 FR-C17–FR-C21: `gradlew test --rerun-tasks` 41 passed, 0 failed. Engine tests 30 passed. Console Vitest 15 passed. Playwright 1 passed. Production APK `tivnox-display-production-1.1.0.apk` 527117 bytes, unsigned.
 - 2026-12-18 Section 22 FR-C22–FR-C24, re-run after the docs commit: `gradlew test --rerun-tasks` 42 passed, 0 failed. Console Vitest 15 passed, 0 failed. Playwright was not started again. `bootJar` had already succeeded.
 - 2026-12-18 Docker files written. Docker is not installed. Images, compose, Trivy, smoke test, and GHCR publish were not run. See `docs/DOCKER.md`.
+- 2026-12-18 CI fix: executable bits on `gradlew` and `scripts/*.sh`. Spring Boot 4.2.1, `spring-webmvc` 7.1.1. `scripts/verify-pc.sh` ALL OK: server 42 passed, Console 15 passed. Image scan not re-run here.
 - Next: deployment needs approval. Real TVs are not verified.
 - Contradictions kept in view: §0.2 ranks Section 2 over Appendix A, but Appendix A says the appendix wins; §3 labels A-01 an open question while §20 decides it; Phase 3's definition of done requires a simulator that §14.1 places in Phase 4.
 - Real-TV behaviour is not verified.

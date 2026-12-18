@@ -6,7 +6,7 @@ Section 22 (2026-12-18) is the current product rule where it conflicts with FR-C
 
 ## Server
 
-JDBC only. `TenancyDataConfig` opens the app pool as `tivnox_app` and a second pool for Flyway. `RlsTransactionManager.prepareTransactionalConnection` runs `set_config('app.tenant_id', …, true)` on every transaction. Empty tenant becomes the nil UUID. Do not add a query path that skips this.
+Spring Boot 4.2.1, Framework 7.1.1, Java 21. JSON uses Jackson 2 via `spring-boot-jackson2` and `spring.jackson2` (ADR 0011). JDBC only. `TenancyDataConfig` opens the app pool as `tivnox_app` and a second pool for Flyway. `RlsTransactionManager.prepareTransactionalConnection` runs `set_config('app.tenant_id', …, true)` on every transaction. Empty tenant becomes the nil UUID. Do not add a query path that skips this.
 
 Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `device`, `session`, `command`, `realtime`, `audit`, `mail`, `platform`. Spring Modulith is checked in `Phase1FoundationTest.modulithBoundariesHold`.
 

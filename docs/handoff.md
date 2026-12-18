@@ -1,3 +1,11 @@
+# Handoff (2026-12-18, CI permission and Spring patch)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- `tivnox-server/gradlew`, `tivnox-display/gradlew`, and `scripts/*.sh` are mode 100755. `server.yml` also runs `chmod +x gradlew`.
+- Spring Boot is 4.2.1. Resolved `spring-webmvc` is 7.1.1. JSON stays on Jackson 2 (ADR 0011). Spec section 5.1 still says Boot 3.x; 3.5.16 has no open-source Framework patch on Maven Central.
+- `scripts/verify-pc.sh`: ALL OK. Server tests 42 passed, 0 failed. Console Vitest 15 passed.
+- The image scan was not re-run here. Docker is not installed. Push and re-tag are for the founder. Real TVs are not verified.
+
 # Handoff (2026-12-18, Docker files)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
