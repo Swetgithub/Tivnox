@@ -1,0 +1,3 @@
+{$TIVNOX_DOMAIN} {
+	reverse_proxy console:8080
+}
