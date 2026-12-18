@@ -23,6 +23,7 @@ describe("station states", () => {
       "No device connected",
       "Offline",
       "Locked",
+      "Released",
       "Starting",
       "Running",
       "Extra time",
@@ -34,6 +35,7 @@ describe("station states", () => {
     const now = Date.parse("2026-12-12T12:05:00Z");
     expect(shortLine(station({ view_state: "NO_DEVICE", device: null }), now)).toBe("Add a TV to this station");
     expect(shortLine(station({ view_state: "LOCKED" }), now)).toBe("Ready");
+    expect(shortLine(station({ view_state: "RELEASED" }), now)).toBe("Normal TV");
     expect(shortLine(station({ view_state: "STARTING" }), now)).toBe("Countdown");
     expect(shortLine(station({ view_state: "RUNNING" }), now)).toBe("In session");
     expect(shortLine(station({ view_state: "GRACE" }), now)).toBe("Paid time over");

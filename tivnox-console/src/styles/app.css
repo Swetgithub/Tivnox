@@ -76,6 +76,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .chip[data-state="GRACE"] { background: var(--warn-bg); color: var(--warn); }
 .chip[data-state="EXPIRED"], .chip[data-state="OFFLINE"] { background: var(--bad-bg); color: var(--bad); }
 .chip[data-state="STARTING"] { background: var(--info-bg); color: var(--info); }
+.chip[data-state="RELEASED"] { background: var(--good-bg); color: var(--good); }
 .muted { color: var(--muted); }
 .banner {
   background: var(--warn-bg);

@@ -4,6 +4,7 @@ export const VIEW_STATES = [
   "NO_DEVICE",
   "OFFLINE",
   "LOCKED",
+  "RELEASED",
   "STARTING",
   "RUNNING",
   "GRACE",
@@ -45,6 +46,7 @@ export type StationView = {
   control_level: ControlLevel;
   view_state: ViewState;
   device: DeviceView | null;
+  device_health?: { failed: string[] } | null;
   session: SessionView | null;
   pending_command: PendingCommand | null;
   server_time: string;

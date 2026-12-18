@@ -6,7 +6,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { StatusChip, StateBlock } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
 import { PENDING_TIMEOUT_MS } from "../../lib/pending";
-import { canExtend, canLock, canStart, chipLabel } from "../../lib/stations";
+import { canExtend, canLock, canRelease, canStart, chipLabel, healthLabel } from "../../lib/stations";
 import { sessionTiming } from "../../lib/sessionTiming";
 import { t } from "../../lib/strings";
 import { formatClock, formatDateTime, formatDuration, formatRemaining } from "../../lib/time";
@@ -49,6 +49,7 @@ export function StationDetail({
   const [pendingTimedOut, setPendingTimedOut] = useState(false);
   const [lastResult, setLastResult] = useState<CommandResult | null>(null);
   const [lockOpen, setLockOpen] = useState(false);
+  const [releaseOpen, setReleaseOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [typedName, setTypedName] = useState("");
   const [rename, setRename] = useState("");
@@ -67,7 +68,9 @@ export function StationDetail({
     setLastResult(command);
     setPendingId(null);
     setPendingTimedOut(false);
-  }, [command]);
+    void station.refetch();
+    void queryClient.invalidateQueries({ queryKey: ["stations"] });
+  }, [command, queryClient, station]);
 
   useEffect(() => {
     if (!pendingId) {
@@ -100,6 +103,7 @@ export function StationDetail({
       setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
+      await queryClient.invalidateQueries({ queryKey: ["station", id] });
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
     },
   });
@@ -116,6 +120,7 @@ export function StationDetail({
       setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
+      await queryClient.invalidateQueries({ queryKey: ["station", id] });
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
     },
   });
@@ -127,6 +132,19 @@ export function StationDetail({
       setPendingTimedOut(false);
       setPendingId(body.command_id);
       queryClient.setQueryData(["station", id], body.station);
+      await queryClient.invalidateQueries({ queryKey: ["station", id] });
+      await queryClient.invalidateQueries({ queryKey: ["stations"] });
+    },
+  });
+  const release = useMutation({
+    mutationFn: () => api.release(id, crypto.randomUUID()),
+    onSuccess: async (body) => {
+      setReleaseOpen(false);
+      setLastResult(null);
+      setPendingTimedOut(false);
+      setPendingId(body.command_id);
+      queryClient.setQueryData(["station", id], body.station);
+      await queryClient.invalidateQueries({ queryKey: ["station", id] });
       await queryClient.invalidateQueries({ queryKey: ["stations"] });
     },
   });
@@ -151,6 +169,8 @@ export function StationDetail({
   const startGate = view ? canStart(view, live, waiting) : { ok: false as const, reason: t.loading };
   const extendGate = view ? canExtend(view, live, waiting) : { ok: false as const, reason: t.loading };
   const lockGate = view ? canLock(view, live, waiting) : { ok: false as const, reason: t.loading };
+  const releaseGate = view ? canRelease(view, live, waiting) : { ok: false as const, reason: t.loading };
+  const healthFailed = view?.device_health?.failed ?? [];
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -228,9 +248,25 @@ export function StationDetail({
                 {waiting && lock.isSuccess ? t.pending : t.lockNow}
               </button>
               {!lockGate.ok ? <p className="muted text-sm">{lockGate.reason}</p> : null}
+              <button className="btn secondary" type="button" disabled={!releaseGate.ok || release.isPending} onClick={() => setReleaseOpen(true)}>
+                {waiting && release.isSuccess ? t.pending : t.release}
+              </button>
+              {!releaseGate.ok ? <p className="muted text-sm">{releaseGate.reason}</p> : null}
+              <section>
+                <h3 className="mb-2 text-sm">{t.deviceHealth}</h3>
+                {healthFailed.length === 0 ? (
+                  <p className="muted text-sm">{t.deviceHealthOk}</p>
+                ) : (
+                  <ul className="space-y-1 text-sm">
+                    {healthFailed.map((code) => (
+                      <li key={code}>{healthLabel(code)}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
               {lastResult ? <p role="status">{resultText(lastResult)}</p> : null}
               {pendingTimedOut ? <p role="alert">{t.pendingTimeout}</p> : null}
-              {start.isError || extend.isError || lock.isError ? <p role="alert">{t.genericError}</p> : null}
+              {start.isError || extend.isError || lock.isError || release.isError ? <p role="alert">{t.genericError}</p> : null}
               {me.role === "OWNER" ? (
                 <section className="space-y-3 border-t border-[var(--line)] pt-4">
                   <label className="field text-sm">
@@ -270,6 +306,15 @@ export function StationDetail({
             onOpenChange={setLockOpen}
             confirmDisabled={lock.isPending}
             onConfirm={() => lock.mutate()}
+          />
+          <ConfirmDialog
+            open={releaseOpen}
+            title={t.releaseConfirmTitle}
+            body={t.releaseConfirmBody}
+            confirmLabel={t.releaseConfirm}
+            onOpenChange={setReleaseOpen}
+            confirmDisabled={release.isPending}
+            onConfirm={() => release.mutate()}
           />
           <ConfirmDialog
             open={unlinkOpen}

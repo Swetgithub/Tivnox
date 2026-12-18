@@ -50,6 +50,8 @@ export function Shell() {
         }
         if (event.type === "command.result") {
           queryClient.setQueryData(["command-result", event.command_id], event);
+          void queryClient.invalidateQueries({ queryKey: ["stations"] });
+          void queryClient.invalidateQueries({ queryKey: ["station"] });
         }
       },
     });

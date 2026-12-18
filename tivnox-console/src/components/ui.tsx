@@ -11,6 +11,14 @@ function Icon({ state }: { state: ViewState }) {
       </svg>
     );
   }
+  if (state === "RELEASED") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="6" width="8" height="6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M5 6V4.2a2 2 0 0 1 3.6-1.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    );
+  }
   if (state === "LOCKED" || state === "NO_DEVICE") {
     return (
       <svg {...common}>

@@ -202,6 +202,11 @@ export const api = {
       ok<AcceptedCommand>(response),
     );
   },
+  release(id: string, idempotencyKey: string) {
+    return send(`/api/v1/stations/${id}/release`, { method: "POST", idempotencyKey }, true).then((response) =>
+      ok<AcceptedCommand>(response),
+    );
+  },
   history(id: string) {
     return send(`/api/v1/stations/${id}/sessions`, {}, true).then((response) => ok<Page<HistoryItem>>(response));
   },

@@ -10,6 +10,8 @@ export function chipLabel(state: ViewState): string {
       return t.chipOffline;
     case "LOCKED":
       return t.chipLocked;
+    case "RELEASED":
+      return t.chipReleased;
     case "STARTING":
       return t.chipStarting;
     case "RUNNING":
@@ -39,6 +41,8 @@ export function shortLine(station: StationView, now: number): string {
       return t.lineNoDevice;
     case "LOCKED":
       return t.lineLocked;
+    case "RELEASED":
+      return t.lineReleased;
     case "STARTING":
       return t.lineStarting;
     case "RUNNING":
@@ -91,6 +95,9 @@ export function canStart(station: StationView, live: boolean, pending: boolean):
   if (station.session) {
     return { ok: false, reason: t.whySessionActive };
   }
+  if (station.view_state !== "LOCKED" && station.view_state !== "RELEASED" && station.view_state !== "OFFLINE") {
+    return { ok: false, reason: t.whySessionActive };
+  }
   return { ok: true };
 }
 
@@ -119,4 +126,44 @@ export function canLock(station: StationView, live: boolean, pending: boolean): 
     return { ok: false, reason: t.whyNoDevice };
   }
   return { ok: true };
+}
+
+export function canRelease(station: StationView, live: boolean, pending: boolean): ActionGate {
+  if (!live) {
+    return { ok: false, reason: t.whyOfflineLink };
+  }
+  if (pending || station.pending_command) {
+    return { ok: false, reason: t.whyPending };
+  }
+  if (station.view_state === "NO_DEVICE" || station.device == null) {
+    return { ok: false, reason: t.whyNoDevice };
+  }
+  if (station.session) {
+    return { ok: false, reason: t.whySessionActive };
+  }
+  if (station.view_state === "RELEASED") {
+    return { ok: false, reason: t.whyReleased };
+  }
+  return { ok: true };
+}
+
+export function healthLabel(code: string): string {
+  switch (code) {
+    case "overlay":
+      return t.health_overlay;
+    case "boot_receiver":
+      return t.health_boot_receiver;
+    case "notifications":
+      return t.health_notifications;
+    case "battery":
+      return t.health_battery;
+    case "server":
+      return t.health_server;
+    case "paired":
+      return t.health_paired;
+    case "permission_missing":
+      return t.health_permission_missing;
+    default:
+      return code;
+  }
 }
