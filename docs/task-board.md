@@ -47,5 +47,5 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] FR-C20 boot table, persist last state and deadlines, hello_ack commanded state, Setup Check, device health. Real-TV boot UNVERIFIED.
 - [x] FR-C21 local release by Back ×5 while locked and offline. Constants in `LocalReleaseRules.kt`. Audit `LOCAL_RELEASE`. Remote keys UNVERIFIED.
 - [x] Staging and production flavors, configurable server URL, unsigned universal APK names, `docs/tv-install.md`.
-- [ ] FR-C22–FR-C24 invite-only access and plan expiry. Not built.
+- [x] FR-C22–FR-C24 invite-only access, plan expiry, persistent dev data, Console polish. V7 migration. Real TVs still unverified.
 

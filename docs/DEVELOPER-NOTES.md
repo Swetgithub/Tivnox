@@ -2,13 +2,13 @@
 
 Verified by reading the code on `feature/remaining` unless a line says unverified.
 
-Section 22 (2026-12-18) is the current product rule where it conflicts with FR-C01. RELEASED, Release, boot resume, local release, and Setup Check are in this tree. Invite-only access and plan expiry are not.
+Section 22 (2026-12-18) is the current product rule where it conflicts with FR-C01. RELEASED, invite-only access, and plan expiry are in this tree.
 
 ## Server
 
 JDBC only. `TenancyDataConfig` opens the app pool as `tivnox_app` and a second pool for Flyway. `RlsTransactionManager.prepareTransactionalConnection` runs `set_config('app.tenant_id', …, true)` on every transaction. Empty tenant becomes the nil UUID. Do not add a query path that skips this.
 
-Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `device`, `session`, `command`, `realtime`, `audit`. Spring Modulith is checked in `Phase1FoundationTest.modulithBoundariesHold`.
+Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `device`, `session`, `command`, `realtime`, `audit`, `mail`, `platform`. Spring Modulith is checked in `Phase1FoundationTest.modulithBoundariesHold`.
 
 ### Identity
 
@@ -22,7 +22,11 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 `TotpService` (ADR 0008) encrypts the owner secret with AES-GCM before `users.totp_secret_enc`. `POST /api/v1/auth/2fa/setup` stores it with `totp_enabled` still false. `/2fa/enable` checks a 6-digit code, then inserts eight SHA-256 recovery hashes (V5). Login returns `TOTP_REQUIRED` when the password is right and the code is missing. A wrong code is `AUTH_FAILED`. Staff are forbidden by `SecurityConfig`.
 
-`OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`.
+`OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`. The same email returns the existing tenant. `create-platform-admin` inserts a `PLATFORM_ADMIN` on the reserved platform tenant. `DevSeed` (`dev` profile only) creates `admin@tivnox.local` with TOTP already on and `owner@demo.tivnox.local`. See `docs/SETUP.md`.
+
+`InviteResetService` stores SHA-256 token hashes. Invites last 48 hours. Resets last 1 hour, are single use, and revoke refresh tokens. Forgot-password answers are identical for unknown emails and are rate limited. `EmailSender` logs the link when `SMTP_HOST` is empty.
+
+`PlatformService` lists parlors through `SECURITY DEFINER` functions (ADR 0009). Platform APIs require `PLATFORM_ADMIN` and `totp_enabled`. `EntitlementService` rejects new sessions and new pairings with `SUBSCRIPTION_INACTIVE` after `valid_until` plus `TIVNOX_EXPIRY_GRACE_DAYS` (default 3). A new station past `max_stations` is `STATION_LIMIT`. `plan-sweep` emails the reminder once per `valid_until` and locks idle stations after grace.
 
 ### Stations and devices
 
@@ -52,7 +56,7 @@ Simulator scenarios: `normal`, `drop-connection`, `slow-ack`, `reject-command`, 
 
 `api.ts` sends `credentials: "include"` and `X-Tivnox-Request: 1`. A 401 refreshes once and retries once. Concurrent 401s share one in-flight refresh so a rotated cookie is not reused. `ws.ts` takes a single-use ticket, and on reconnect the shell invalidates `["stations"]` and `["station"]`. A pending command clears when `command.result` arrives, or after 15 seconds with a visible timeout message.
 
-Screens: `LoginPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`. Router in `src/app/router.tsx`. Owner-only: add station, rename, unlink, staff, audit, settings. Staff can start, extend, lock, and release. Station detail shows Device health from `device_health.failed`.
+Screens: `LoginPage`, `ForgotPage`, `TokenPasswordPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`, `PlatformPage`. Router in `src/app/router.tsx`. `/platform` is only for `PLATFORM_ADMIN`. Owner-only: add station, rename, unlink, staff, audit, settings, profile. Staff can start, extend, lock, and release. Station detail shows Device health from `device_health.failed`. The Extend toast Undo only dismisses the toast (A-35).
 
 Invariants: do not treat HTTP 202 as success. Do not let the console pick a deadline. Remaining paid time, extra time, and booked durations are computed in `sessionTiming.ts` from `start_at`, `paid_end_at`, and `lock_at`. Do not send `name` and `station_id` together. Grace default is settings `default_grace_minutes` or 10.
 
@@ -68,4 +72,4 @@ App, unverified on a device: `KeystoreTokenStore`, `FileStateStore`, `DeviceIden
 
 ## Known gaps
 
-No automated accessibility scan. Audit has no server-side filters. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Real TVs are not verified. Display pairing, overlay, mute, boot, Setup Check, and local release are unverified. FR-C22–FR-C24 are not built. The release APK is unsigned until the `TIVNOX_RELEASE_*` values are set. `pg_dump` was not on PATH, so backup was not run. The simulator load of 80 devices did not saturate this machine. The server image was not built: Docker is not installed. `tivnox-server/Dockerfile` is multi-stage, runs as uid 10001, and health-checks HTTP on localhost, so `require-tls` must stay off inside the container when TLS ends at the host.
+No automated accessibility scan. Audit has no server-side filters. `TIVNOX_POSTGRES_EMBEDDED` is for local dev only (ADR 0006). Data lives in `TIVNOX_DATA_DIR` or `.tivnox-data`. Real TVs are not verified. Display pairing, overlay, mute, boot, Setup Check, and local release are unverified. The release APK is unsigned until the `TIVNOX_RELEASE_*` values are set. `pg_dump` was not on PATH, so backup was not run. The simulator load of 80 devices did not saturate this machine. The server image was not built: Docker is not installed. `tivnox-server/Dockerfile` is multi-stage, runs as uid 10001, and health-checks HTTP on localhost, so `require-tls` must stay off inside the container when TLS ends at the host.

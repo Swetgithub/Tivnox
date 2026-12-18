@@ -4,7 +4,7 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 
 | ID | Default in use |
 |---|---|
-| A-01 | Tenants and the first owner are created by the operator CLI. No public sign-up. |
+| A-01 | Superseded by Section 22 for invites. The first platform admin is still an operator command or the dev seed. |
 | A-02 | Android minSdk 28. Display is out of this sprint. |
 | A-03 | Heartbeat 30 s. Offline after 75 s. |
 | A-04 | Pairing code TTL 10 min. 5 wrong attempts per owner per 10 min. |
@@ -37,3 +37,7 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-31 | Existing stations keep `commanded_state` LOCKED on the V6 upgrade so a running parlor does not unlock. Newly paired stations are RELEASED (FR-C20). |
 | A-32 | If an older Display rejects `RELEASE`, the server sets the station back to LOCKED and the Console shows the rejection. |
 | A-33 | Local-release constants live only in `LocalReleaseRules.kt`: Back ×5 in 5 s, offline 30 s, release 30 min. |
+| A-34 | Default `max_stations` is 20. `valid_until` null means the parlor does not expire. Suspended tenants cannot log in. |
+| A-35 | The Extend toast Undo dismisses the message. The extend is already committed; there is no un-extend API. |
+| A-36 | Dev credentials are documented in `docs/SETUP.md`. The seed runs only on the `dev` profile and throws if `prod` is also active. |
+| A-37 | An invite URL is returned to the platform admin as well as emailed, so a parlor can be opened when SMTP is off. |

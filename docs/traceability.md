@@ -25,9 +25,9 @@ Copied from Section 19. Code and test columns are filled as phases land. "—" m
 | FR-C19 Lock now, Release, Start from LOCKED or RELEASED, Extend | 22 | owner decision 2026-12-18 | `SessionController`, `StationDetail` | `Phase22ReleasedTest`. Playwright happy path: Release, Lock now, Start from Released. Not a real TV |
 | FR-C20 boot resumes last commanded state; hello_ack carries it | 22 | owner decision 2026-12-18 | `stations.commanded_state`, `SessionEngine.boot`, `hello_ack` | `SessionEngineTest` boot rows, simulator `released-boot`. Real TV boot UNVERIFIED |
 | FR-C21 local release: Back ×5 in 5 s after 30 s offline; 30 min; audit `local_release` | 22 | owner decision 2026-12-18 | `LocalRelease`, `DeviceSocketHandler`, audit `LOCAL_RELEASE` | `LocalReleaseTest`, `Phase22ReleasedTest`, simulator `offline-local-release`. Remote keys on a TV UNVERIFIED |
-| FR-C22 invite-only; roles PLATFORM_ADMIN, OWNER, STAFF | 22 | owner decision 2026-12-18 | — | Not built. Today: operator CLI, OWNER, STAFF |
-| FR-C23 platform admin invite, max_stations, valid_until, suspend, ledger, TOTP, EmailSender | 22 | owner decision 2026-12-18 | — | Not built |
-| FR-C24 plan expiry reminders, grace, SUBSCRIPTION_INACTIVE | 22 | owner decision 2026-12-18 | — | Not built |
+| FR-C22 invite-only; roles PLATFORM_ADMIN, OWNER, STAFF | 22 | owner decision 2026-12-18 | `V7`, `OperatorService`, `SecurityConfig` | `Phase22InviteTest`. No public signup route |
+| FR-C23 platform admin invite, max_stations, valid_until, suspend, ledger, TOTP, EmailSender | 22 | owner decision 2026-12-18 | `PlatformController`, `InviteResetService`, `EmailSender`, ADR 0009, ADR 0010 | `Phase22InviteTest`. Playwright `e2e/invite-path.spec.ts` |
+| FR-C24 plan expiry reminders, grace, SUBSCRIPTION_INACTIVE | 22 | owner decision 2026-12-18 | `EntitlementService`, `PlanJobs`, Console banner | `Phase22InviteTest` station limit and expired plan |
 | SEC-08 tenant isolation | 1, 2 | RLS tests, AT-05 | `V1__tenancy_identity.sql`, `V3__stations_devices.sql`, `V4__sessions_commands.sql` | `Phase1FoundationTest`, `Phase3ChannelTest`, `Phase4SessionTest` |
 | SEC-01, SEC-02–07, SEC-09–20 | per Section 10 | security tests, ASVS review | See `docs/security-review.md` | `Phase7TotpTest` for SEC-07. Other rows in that review |
 | NFR-01 … NFR-10 | per Section 17 | load and acceptance tests | — | — |

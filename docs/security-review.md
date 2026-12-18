@@ -11,7 +11,7 @@ Reviewed against the code on `feature/remaining` on 2026-12-12. "Not verified" m
 | SEC-05 | `tivnox-console/src/lib/token.ts` memory only; refresh Origin + `X-Tivnox-Request` | `no-web-storage.test.ts`, `token.test.ts` | Verified by Vitest on 2026-12-12 during Phase 6 |
 | SEC-06 | `SecurityConfig` role matchers. Tenant from JWT `tid` | `Phase2IdentityTest` staff 403 | Verified for the owner/staff split that exists |
 | SEC-07 | `TotpService`, `V5__recovery_codes.sql`, `/api/v1/auth/2fa/*` | `Phase7TotpTest` 2 passed | Verified for enrol, encrypted secret, recovery once, staff 403. Not required for every owner before launch |
-| SEC-08 | V1, V3, V4, V5 forced RLS; `RlsTransactionManager` | Phase 1, 3, 4 RLS tests | Verified in those suites |
+| SEC-08 | V1, V3, V4, V5, V7 forced RLS; `RlsTransactionManager`; platform reads are SECURITY DEFINER (ADR 0009), not BYPASSRLS | Phase 1, 3, 4 RLS tests; `Phase22InviteTest` | Verified in those suites |
 | SEC-09 | `DeviceService` hashed device tokens; socket ignores user JWTs | `Phase3ChannelTest` | Verified on the server. Display wipe on 401 is not verified on a device |
 | SEC-10 | `LoginRateLimiter`, `PairingRateLimiter` | `Phase2IdentityTest` rate limit; pairing limiter in Phase 3 | Login rate limit verified. Device message rate: check `DeviceSocketHandler` before calling it verified |
 | SEC-11 | Jackson `fail-on-unknown-properties`; bean validation; JDBC parameters | `Phase2IdentityTest.loginIsRateLimitedAndUnknownFieldsAreRejected` | Unknown JSON rejected. No dynamic SQL found in the auth path |

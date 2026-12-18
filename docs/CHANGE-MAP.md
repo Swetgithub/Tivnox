@@ -2,7 +2,7 @@
 
 Verified against the code on `feature/remaining`.
 
-Section 22 FR-C17–FR-C21 are in the code. Invite-only roles and plan expiry (FR-C22–FR-C24) are not built.
+Section 22 FR-C17–FR-C24 are in the code. Platform cross-tenant access is ADR 0009. Mail is ADR 0010.
 
 | I want to change | Files | Tests | What can break |
 |---|---|---|---|
@@ -17,7 +17,9 @@ Section 22 FR-C17–FR-C21 are in the code. Invite-only roles and plan expiry (F
 | Time compression | `TimeScale`, `TIVNOX_TIME_SCALE`, `application.yml` | `TimeScaleTest`, `TimeScaleDefaultTest` | Session length. Tests that need 1 min = 1 sec set `tivnox.session.time-scale=60` |
 | A user-facing Console string | `tivnox-console/src/lib/strings.ts` only | `npm test` | Every screen. Do not hard-code a new sentence in a component |
 | A role permission | `SecurityConfig` matchers, then the Console `me.role` checks | `Phase2IdentityTest` | Staff must not pair, rename, unlink, or open staff/audit/settings |
-| A migration | New `V7__….sql` only. Do not edit V1–V6 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
+| A migration | New `V8__….sql` only. Do not edit V1–V7 | `gradlew test` on empty embedded Postgres | RLS policies and `SECURITY DEFINER` functions |
+| Invite, reset, or plan limits | `InviteResetService`, `PlatformService`, `EntitlementService`, `V7` | `Phase22InviteTest` | Login, pairing, start, refresh revocation |
+| Dev data directory | `EmbeddedPostgresPostProcessor`, `TIVNOX_DATA_DIR` | Restart the dev server | A changed V7 checksum on an existing `.tivnox-data` directory |
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
 | Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |
 | TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
@@ -57,7 +59,7 @@ Release signing reads `TIVNOX_RELEASE_STORE`, `TIVNOX_RELEASE_STORE_PASSWORD`, `
 
 Server: `tivnox-server/src/main/resources/application.yml` plus `application-dev.yml`, `application-test.yml`, `application-prod.yml`.
 
-Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default), `TIVNOX_TIME_SCALE` (default 1), `TIVNOX_SCHEDULER_POLL_SECONDS` (default 5 prod, 1 dev and test).
+Env: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `JWT_SIGNING_KEY` (at least 32 bytes), `JWT_KEY_ID`, `CORS_ALLOWED_ORIGINS` (exact origin, never `*`), `TIVNOX_POSTGRES_EMBEDDED` (`true` only for local dev), `TIVNOX_DATA_DIR`, `SPRING_PROFILES_ACTIVE`, `TIVNOX_PG_PROVIDER` (`testcontainers` in CI), `TOTP_ENCRYPTION_KEY` (at least 32 bytes; prod has no default), `TIVNOX_TIME_SCALE` (default 1), `TIVNOX_SCHEDULER_POLL_SECONDS` (default 5 prod, 1 dev and test), `TIVNOX_CONSOLE_URL`, `TIVNOX_EXPIRY_GRACE_DAYS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS`.
 
 Time compression is `TIVNOX_TIME_SCALE` (property `tivnox.session.time-scale`, default 1). Scale 1 is real time: one Console minute lasts 60 seconds. Scale 60 makes one Console minute last 1 second. A Spring profile never turns compression on. When scale is not 1, `/api/v1/auth/me` returns `timeScale` and `secondsPerOwnerMinute`, and the Console shows a red banner `TEST MODE: 1 min = N sec`.
 

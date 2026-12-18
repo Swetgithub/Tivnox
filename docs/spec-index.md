@@ -51,6 +51,6 @@ Source: `Tivnox_MASTER_SPEC.md` (1099 lines). Ranges are inclusive, from each he
 
 Phases 0, 5, 6, 7, and 8 are out of this server sprint. Phase 5 also reads Section 13 (631–713). Phase 6 also reads Section 12 (560–630).
 
-## v1.1 amendments (FR-C17–FR-C21 implemented; FR-C22–FR-C24 not built)
+## v1.1 amendments (FR-C17–FR-C24 implemented)
 
 Read Section 22 after the current phase sections. New IDs: FR-C17, FR-C18, FR-C19, FR-C20, FR-C21, FR-C22, FR-C23, FR-C24.
