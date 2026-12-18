@@ -66,8 +66,10 @@ tivnox:
     require-tls: false
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  scheduler:
+    poll-seconds: ${TIVNOX_SCHEDULER_POLL_SECONDS:5}
 db-scheduler:
-  polling-interval: 1s
+  polling-interval: ${TIVNOX_SCHEDULER_POLL_SECONDS:5}s
   delay-startup-until-context-ready: true
   threads: 2
   heartbeat-interval: 5m

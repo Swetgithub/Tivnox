@@ -1,6 +1,8 @@
 tivnox:
   security:
     require-tls: true
+  scheduler:
+    poll-seconds: ${TIVNOX_SCHEDULER_POLL_SECONDS:5}
   totp:
     encryption-key: ${TOTP_ENCRYPTION_KEY}
 server:

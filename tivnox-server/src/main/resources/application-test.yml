@@ -1,6 +1,8 @@
 tivnox:
   security:
     require-tls: false
+  scheduler:
+    poll-seconds: ${TIVNOX_SCHEDULER_POLL_SECONDS:1}
   jwt:
     signing-key: test-signing-key-must-be-32b-min!!
     key-id: test-key
@@ -15,6 +17,8 @@ tivnox:
     websocket: false
   session:
     start-expiry-seconds: 5
+db-scheduler:
+  polling-interval: ${TIVNOX_SCHEDULER_POLL_SECONDS:1}s
 logging:
   level:
     root: WARN

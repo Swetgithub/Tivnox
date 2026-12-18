@@ -38,7 +38,7 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 `CommandService.acknowledge` publishes `CommandResolved`. `ConsoleEvents` writes `{v, type: command.result, command_id, result, reason?}`. `PresenceSweeper.publishView` writes `{v, type: station.updated, station}`. `server.hello` is sent on connect with an empty payload. `station.removed` is not emitted.
 
-db-scheduler runs `session-mirror` and the command sweep (ADR 0005). Presence is still a Spring schedule. Pairing-request expiry and refresh-token cleanup are not db-scheduler jobs.
+db-scheduler runs `session-mirror` and the command sweep (ADR 0005). Poll interval is `TIVNOX_SCHEDULER_POLL_SECONDS`: default 5 in prod, 1 in dev and test. The TV locks from absolute deadlines in `SessionEngine.tick` and does not depend on this poll. Presence is still a Spring schedule. Pairing-request expiry and refresh-token cleanup are not db-scheduler jobs.
 
 ### Debug
 

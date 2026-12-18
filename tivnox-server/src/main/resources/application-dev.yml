@@ -7,3 +7,7 @@ logging:
 tivnox:
   security:
     require-tls: false
+  scheduler:
+    poll-seconds: ${TIVNOX_SCHEDULER_POLL_SECONDS:1}
+db-scheduler:
+  polling-interval: ${TIVNOX_SCHEDULER_POLL_SECONDS:1}s

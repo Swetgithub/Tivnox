@@ -22,6 +22,7 @@ Section 22 of the spec (2026-12-18) is text only in this step. RELEASED, invite-
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
 | Console 401 retry or pending command | `api.ts` refresh single-flight, `StationDetail.tsx` pending timeout, `Shell.tsx` reconnect | `refresh-race.test.ts`, `pending.test.ts`, Playwright happy path | Lock now stays disabled if pending never clears; reuse of a rotated refresh token logs the owner out |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |
+| Scheduler poll | `TIVNOX_SCHEDULER_POLL_SECONDS`, `SessionJobs`, `CommandJobs`, `db-scheduler.polling-interval` | `SchedulerPollTest`, `SessionEngineTest` | Server mirror delay. The TV timer uses absolute deadlines and does not wait for this poll |
 | Refresh cookie | `AuthService.cookie` name `tivnox_refresh`, path `/api/v1/auth` | `Phase2IdentityTest`, `src/test/token.test.ts` | Login on `http://localhost:5173` only. CORS default is that origin |
 
 ## How to run
