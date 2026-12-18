@@ -1,3 +1,12 @@
+# Handoff (2026-12-18, CI and migration-role audit)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- Prod boot as `tivnox_owner` without `BYPASSRLS` failed Flyway V7: `PSQLException: new row violates row-level security policy for table "tenants"`. `init.sql` now creates that role with `BYPASSRLS`. A second prod boot applied V1–V7, `/actuator/health` returned `UP`, and a bad login returned `401 AUTH_FAILED`.
+- Tests migrate as `tivnox_owner`. `gradlew test`: 43 passed, 0 failed. Display `:engine:test --rerun-tasks`: 30 passed. Staging debug APK and unsigned production APK assembled. Simulator `ws` is 8.23.3. `npm audit --audit-level=high`: simulator 0, Console exit 0 with 4 moderate findings only.
+- `scripts/verify-pc.sh`: ALL OK. Server tests UP-TO-DATE after the 43-test run. Console Vitest 15 passed.
+- `display.yml` installs `platform-tools`, `build-tools;36.0.0`, and `platforms;android-36`. `docker.yml` stops the stack only when `infra/.env` exists.
+- Docker is not installed. Images, compose, Trivy, and the smoke test were not run here. GitHub logs for the failed tag were not readable without sign-in. Real TVs are not verified.
+
 # Handoff (2026-12-18, CI permission and Spring patch)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.

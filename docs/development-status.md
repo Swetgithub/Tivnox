@@ -15,6 +15,7 @@
 - 2026-12-18 Section 22 FR-C22–FR-C24, re-run after the docs commit: `gradlew test --rerun-tasks` 42 passed, 0 failed. Console Vitest 15 passed, 0 failed. Playwright was not started again. `bootJar` had already succeeded.
 - 2026-12-18 Docker files written. Docker is not installed. Images, compose, Trivy, smoke test, and GHCR publish were not run. See `docs/DOCKER.md`.
 - 2026-12-18 CI fix: executable bits on `gradlew` and `scripts/*.sh`. Spring Boot 4.2.1, `spring-webmvc` 7.1.1. `scripts/verify-pc.sh` ALL OK: server 42 passed, Console 15 passed. Image scan not re-run here.
+- 2026-12-18 CI audit: `tivnox_owner` is `BYPASSRLS` (ADR 0012). `gradlew test` 43 passed. Display engine 30 passed. `scripts/verify-pc.sh` ALL OK, Console 15 passed. Docker compose was not started.
 - Next: deployment needs approval. Real TVs are not verified.
 - Contradictions kept in view: §0.2 ranks Section 2 over Appendix A, but Appendix A says the appendix wins; §3 labels A-01 an open question while §20 decides it; Phase 3's definition of done requires a simulator that §14.1 places in Phase 4.
 - Real-TV behaviour is not verified.
