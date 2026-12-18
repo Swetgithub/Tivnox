@@ -14,8 +14,8 @@ Cloudflare Pages is for `tivnox-console` `dist/` only. The server WebSocket stay
 
 1. Create the Neon project and the Render service yourself. Put the URLs in the host env, not in git.
 2. Fill `infra/deploy/pilot.env.example` on the host. `JWT_SIGNING_KEY` and `TOTP_ENCRYPTION_KEY` are at least 32 bytes. `CORS_ALLOWED_ORIGINS` is the exact Pages origin, never `*`.
-3. Build the image from `tivnox-server/` so the Dockerfile's context is that directory: `docker build -t tivnox-server .`
-4. The image runs as user `tivnox` (uid 10001). Health check is `GET http://127.0.0.1:8080/actuator/health`. Leave `tivnox.security.require-tls` false in the container when TLS ends at Render. The image is not published from this machine. The base image digest is not pinned (see the Dockerfile comment).
+3. A machine with Docker can run the whole stack from `docs/DOCKER.md`. The server image context is still `tivnox-server/`. The Console image context is `tivnox-console/`. Neither image was built on this PC.
+4. The server image runs as user `tivnox` (uid 10001) with the prod profile. Health check is `GET http://127.0.0.1:8080/actuator/health`. The default compose stack sets `TIVNOX_SECURITY_REQUIRE_TLS=false` because that health check is HTTP. Leave TLS termination at the proxy. The images are not published from this machine. Base image digests are not pinned.
 5. Run the operator once, from a shell that has the migration credentials: `--tivnox.operator.action=create-tenant` with a password of at least 12 characters that is not in `common-passwords.txt`.
 6. Upload the Console `dist/` to Pages. Set `VITE_API_BASE` at build time to the server origin if the Console is not on the same host. The browser origin must be listed in `CORS_ALLOWED_ORIGINS`.
 7. Sideload the APK. Signing is `docs/release-signing.md`. Do not use the free host for Play Store.

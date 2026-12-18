@@ -1,3 +1,11 @@
+# Handoff (2026-12-18, Docker files)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- Dockerfiles, compose, env scripts, `docs/DOCKER.md`, and `.github/workflows/docker.yml` are written. Docker is not installed. No image was built and no container was run.
+- `scripts/gen-env.ps1` was run once and refused a second write. `scripts/export-images.ps1` stopped because Docker is missing. hadolint is not installed.
+- The compose stack, Trivy scan, smoke test, GHCR publish, and Display artifact upload stay unverified until CI runs.
+- Real TVs are not verified. Do not push.
+
 # Handoff (2026-12-18, Section 22 FR-C22–FR-C24)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.

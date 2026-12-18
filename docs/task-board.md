@@ -48,4 +48,5 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] FR-C21 local release by Back ×5 while locked and offline. Constants in `LocalReleaseRules.kt`. Audit `LOCAL_RELEASE`. Remote keys UNVERIFIED.
 - [x] Staging and production flavors, configurable server URL, unsigned universal APK names, `docs/tv-install.md`.
 - [x] FR-C22–FR-C24 invite-only access, plan expiry, persistent dev data, Console polish. V7 migration. Real TVs still unverified.
+- [x] Docker files for server, Console, compose, scripts, and the image workflow. Not built here. Docker is not installed. CI has not run.
 
