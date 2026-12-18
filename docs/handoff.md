@@ -2,7 +2,7 @@
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
 - Invite-only access, plan limits, persistent embedded PostgreSQL, and Console polish are in the tree. Setup for a new PC is `docs/SETUP.md`.
-- Server `gradlew test --rerun-tasks`: 42 passed, 0 failed. Console Vitest: 15 passed. Playwright: happy path, invite path, and screenshots passed. `bootJar` succeeded.
+- Verified after the docs commit: `gradlew test --rerun-tasks` 42 passed, 0 failed. Console Vitest 15 passed, 0 failed. Earlier Playwright happy path, invite path, and screenshots passed. `bootJar` succeeded. The log tail showed a connection interrupt while the JVM was stopping; the test XML files have 0 failures.
 - Dev seed (dev profile only): `admin@tivnox.local` / `Platform-Admin-12`, TOTP secret `JBSWY3DPEHPK3PXP`; demo owner `owner@demo.tivnox.local` / `Demo-Owner-12`.
 - Cross-tenant platform reads use SECURITY DEFINER functions (ADR 0009). `tivnox_app` has no BYPASSRLS.
 - Real TVs are not verified. Do not push.
