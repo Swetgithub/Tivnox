@@ -24,7 +24,7 @@ const schema = JSON.parse(readFileSync(new URL("../contracts/device-protocol/v1/
 };
 
 class Engine {
-  state = "LOCKED";
+  state = "RELEASED";
   deadlines: Deadlines | null = null;
   sessionId: string | null = null;
   anchorServer = 0;
@@ -32,7 +32,7 @@ class Engine {
   anchored = false;
   lastServerTime = 0;
   jumped = false;
-  seen: string[] = ["LOCKED"];
+  seen: string[] = ["RELEASED"];
 
   now(): number {
     if (this.jumped) {
@@ -58,7 +58,9 @@ class Engine {
       return;
     }
     if (!this.deadlines) {
-      this.state = "LOCKED";
+      if (this.state !== "RELEASED") {
+        this.state = "LOCKED";
+      }
       this.note(this.state);
       return;
     }
@@ -94,10 +96,14 @@ class Engine {
       this.state = "LOCKED";
       this.deadlines = null;
       this.sessionId = null;
+    } else if (cmd === "RELEASE") {
+      this.state = "RELEASED";
+      this.deadlines = null;
+      this.sessionId = null;
     } else if (cmd === "SYNC") {
       const session = payload.session as { id?: string; start_at?: string; paid_end_at?: string; lock_at?: string } | null;
       if (!session) {
-        this.state = "LOCKED";
+        this.state = String(payload.state ?? "LOCKED") === "RELEASED" ? "RELEASED" : "LOCKED";
         this.deadlines = null;
         this.sessionId = null;
       } else {
@@ -130,6 +136,14 @@ if (process.env.TIVNOX_RESUME) {
 async function run() {
   if (scenario === "hold") {
     await hold();
+    return;
+  }
+  if (scenario === "released-boot") {
+    await releasedBoot();
+    return;
+  }
+  if (scenario === "offline-local-release") {
+    await offlineLocalRelease();
     return;
   }
   if (scenario === "load") {
@@ -269,6 +283,76 @@ async function resume(file: string) {
   await hello(socket, saved.deviceId, engine);
   socket.close();
   finish({ resumed: engine.state, hadSession: saved.sessionId != null });
+}
+
+async function releasedBoot() {
+  const email = required("TIVNOX_EMAIL");
+  const password = required("TIVNOX_PASSWORD");
+  const access = await login(email, password);
+  const paired = await pair(access, "SIM-released-boot");
+  const engine = new Engine();
+  const socket = await connect(paired.token);
+  await hello(socket, paired.deviceId, engine);
+  if (engine.state !== "RELEASED") {
+    fail("newly paired simulator was " + engine.state);
+  }
+  const file = join(tmpdir(), "tivnox-released-boot-" + crypto.randomUUID() + ".json");
+  writeFileSync(file, JSON.stringify({ state: engine.state, deadlines: engine.deadlines, lastServerTime: engine.lastServerTime }));
+  socket.close();
+  const saved = JSON.parse(readFileSync(file, "utf8")) as { state: string };
+  try {
+    unlinkSync(file);
+  } catch {
+    // Temp snapshot only.
+  }
+  if (saved.state !== "RELEASED") {
+    fail("boot snapshot was not RELEASED");
+  }
+  const again = new Engine();
+  again.state = saved.state;
+  const socket2 = await connect(paired.token);
+  await hello(socket2, paired.deviceId, again);
+  if (again.state !== "RELEASED") {
+    fail("reconnect did not converge to RELEASED");
+  }
+  socket2.close();
+  finish({ boot: "RELEASED", reconnect: again.state });
+}
+
+async function offlineLocalRelease() {
+  const email = required("TIVNOX_EMAIL");
+  const password = required("TIVNOX_PASSWORD");
+  const access = await login(email, password);
+  const paired = await pair(access, "SIM-local-release");
+  const engine = new Engine();
+  const socket = await connect(paired.token);
+  await hello(socket, paired.deviceId, engine);
+  const locked = await fetch(`${base}/api/v1/stations/${paired.stationId}/lock`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${access}`, "idempotency-key": crypto.randomUUID() }
+  });
+  if (locked.status !== 202) {
+    fail("lock failed " + locked.status);
+  }
+  const command = await waitCommand(socket, "LOCK_NOW");
+  engine.apply(command.payload);
+  ack(socket, command.id, "APPLIED");
+  socket.close();
+  await sleep(30_000);
+  engine.state = "RELEASED";
+  engine.note("RELEASED");
+  const again = await connect(paired.token);
+  await hello(again, paired.deviceId, engine);
+  again.send({
+    v: 1,
+    type: "event",
+    id: crypto.randomUUID(),
+    ts: new Date().toISOString(),
+    payload: { name: "local_release" }
+  });
+  await sleep(400);
+  again.close();
+  finish({ local_release: true, state: engine.state });
 }
 
 async function hold() {
@@ -511,9 +595,13 @@ function connect(token: string) {
             return Promise.resolve(queued);
           }
           return new Promise((resolveNext, rejectNext) => {
-            const timer = setTimeout(() => rejectNext(new Error("timeout")), ms);
+            const timer = setTimeout(() => {
+              wait = null;
+              rejectNext(new Error("timeout"));
+            }, ms);
             wait = (value) => {
               clearTimeout(timer);
+              wait = null;
               resolveNext(value);
             };
           });
@@ -548,6 +636,8 @@ async function hello(socket: Live, deviceId: string, engine: Engine) {
   engine.anchorServer = engine.lastServerTime;
   engine.anchorElapsed = performance.now();
   engine.anchored = true;
+  const session = message.payload.session as { id?: string; start_at?: string; paid_end_at?: string; lock_at?: string } | null;
+  engine.apply({ cmd: "SYNC", state: message.payload.state, session });
 }
 
 async function waitCommand(socket: Live, cmd: string) {
