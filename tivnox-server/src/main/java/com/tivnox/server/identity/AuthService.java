@@ -42,6 +42,7 @@ public class AuthService {
     private final TotpService totp;
     private final Clock clock;
     private final TimeScale timeScale;
+    private final boolean requireTwoFactor;
     private final long refreshDays;
     private final List<String> allowedOrigins;
     private final SecureRandom random = new SecureRandom();
@@ -57,6 +58,7 @@ public class AuthService {
             TotpService totp,
             Clock clock,
             TimeScale timeScale,
+            @Value("${tivnox.superadmin.require-2fa:false}") boolean requireTwoFactor,
             @Value("${tivnox.jwt.refresh-days}") long refreshDays,
             @Value("${tivnox.cors.allowed-origins}") String allowedOrigins) {
         this.jdbc = jdbc;
@@ -69,6 +71,7 @@ public class AuthService {
         this.totp = totp;
         this.clock = clock;
         this.timeScale = timeScale;
+        this.requireTwoFactor = requireTwoFactor;
         this.refreshDays = refreshDays;
         this.allowedOrigins = List.of(allowedOrigins.split(",")).stream().map(String::trim).toList();
     }
@@ -271,7 +274,8 @@ public class AuthService {
                             rs.getInt(9),
                             rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant(),
                             rs.getInt(11),
-                            rs.getBoolean(12)),
+                            rs.getBoolean(12),
+                            requireTwoFactor),
                     userId);
             });
         } finally {
@@ -465,7 +469,8 @@ public class AuthService {
 
     public record Me(UUID id, String email, String role, String tenantName, Instant serverTime, int timeScale,
             int secondsPerOwnerMinute, String displayName, String phone, boolean totpEnabled, String tenantStatus,
-            int maxStations, Instant validUntil, int stationsUsed, boolean mustChangePassword) {
+            int maxStations, Instant validUntil, int stationsUsed, boolean mustChangePassword,
+            boolean requireTwoFactor) {
     }
 
     public static final String SET_COOKIE = HttpHeaders.SET_COOKIE;

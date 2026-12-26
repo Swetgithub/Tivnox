@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router";
 import type { ShellContext } from "../../app/Shell";
+import { BentoGrid, BentoTile } from "../../components/fx/BentoGrid";
+import { BlurFade } from "../../components/fx/BlurFade";
+import { NumberTicker } from "../../components/fx/NumberTicker";
 import { StationCard } from "../../components/StationCard";
 import { StateBlock } from "../../components/ui";
 import { AddStationDialog } from "../pairing/AddStationDialog";
@@ -54,20 +57,22 @@ export function MasterPage() {
     return <StateBlock title={t.genericError} action={{ label: t.retry, onClick: () => void stations.refetch() }} />;
   }
   const running = items.filter((station) => station.view_state === "RUNNING").length;
-  const locked = items.filter((station) => station.view_state === "LOCKED").length;
+  const extra = items.filter((station) => station.view_state === "GRACE").length;
   const offline = items.filter((station) => station.view_state === "OFFLINE").length;
+  let beams = 0;
   return (
     <div>
-      <div className="summary-chips">
-        <span className="chip">{items.length} {t.navStations}</span>
-        <span className="chip" data-state="RUNNING">{running} {t.chipRunning}</span>
-        <span className="chip" data-state="LOCKED">{locked} {t.chipLocked}</span>
-        <span className="chip" data-state="OFFLINE">{offline} {t.chipOffline}</span>
-      </div>
+      <BentoGrid>
+        <BentoTile label={t.navStations}><NumberTicker value={items.length} /></BentoTile>
+        <BentoTile label={t.chipRunning}><NumberTicker value={running} /></BentoTile>
+        <BentoTile label={t.chipGrace}><NumberTicker value={extra} /></BentoTile>
+        <BentoTile label={t.chipOffline}><NumberTicker value={offline} /></BentoTile>
+        <BentoTile label={t.validUntil}>{me.validUntil ? me.validUntil.slice(0, 10) : "—"}</BentoTile>
+      </BentoGrid>
       <div className="toolbar">
         <p className="muted text-sm">{live === "live" ? t.live : t.reconnecting}</p>
         {me.role === "OWNER" ? (
-          <button className="btn" type="button" onClick={() => setAddOpen(true)}>
+          <button className="btn shimmer" type="button" onClick={() => setAddOpen(true)}>
             {t.addStation}
           </button>
         ) : null}
@@ -102,14 +107,22 @@ export function MasterPage() {
         <StateBlock title={t.noMatchingStations} />
       ) : (
         <div className="grid-stations">
-          {visible.map((station) => (
-            <StationCard
-              key={station.id}
-              station={station}
-              now={now}
-              onOpen={() => setParams({ station: station.id })}
-            />
-          ))}
+          {visible.map((station, index) => {
+            const wantBeam = station.view_state === "RUNNING" && beams < 11;
+            if (wantBeam) {
+              beams += 1;
+            }
+            return (
+              <BlurFade key={station.id} delay={Math.min(index, 8) * 40}>
+                <StationCard
+                  station={station}
+                  now={now}
+                  beam={wantBeam}
+                  onOpen={() => setParams({ station: station.id })}
+                />
+              </BlurFade>
+            );
+          })}
         </div>
       )}
       <AddStationDialog open={addOpen} onOpenChange={setAddOpen} stations={items} />

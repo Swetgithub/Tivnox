@@ -88,6 +88,24 @@ export type Me = {
   maxStations?: number;
   validUntil?: string | null;
   stationsUsed?: number;
+  mustChangePassword?: boolean;
+  requireTwoFactor?: boolean;
+};
+
+export type PlatformAdmin = {
+  tenant_id: string;
+  user_id: string;
+  email: string;
+  display_name: string | null;
+  phone: string | null;
+  parlor_name: string;
+  user_status: string;
+  tenant_status: string;
+  max_stations: number;
+  valid_until: string | null;
+  stations_used: number;
+  last_login_at: string | null;
+  must_change_password: boolean;
 };
 
 export type PlatformTenant = {

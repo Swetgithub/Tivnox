@@ -124,6 +124,11 @@ export function Shell() {
                     <Link to="/platform">{t.platform}</Link>
                   </Dropdown.Item>
                 ) : null}
+                {me.role === "PLATFORM_ADMIN" ? (
+                  <Dropdown.Item className="block rounded-lg px-3 py-2 outline-none" asChild>
+                    <Link to="/platform/admins">{t.adminsTitle}</Link>
+                  </Dropdown.Item>
+                ) : null}
                 <Dropdown.Item className="block rounded-lg px-3 py-2 outline-none" asChild>
                   <Link to="/account">{t.account}</Link>
                 </Dropdown.Item>
@@ -143,7 +148,10 @@ export function Shell() {
       </main>
       <nav className="bottom-nav" aria-label={t.product}>
         {me.role === "PLATFORM_ADMIN" ? (
-          <NavLink to="/platform">{t.platform}</NavLink>
+          <>
+            <NavLink to="/platform">{t.platform}</NavLink>
+            <NavLink to="/platform/admins">{t.adminsTitle}</NavLink>
+          </>
         ) : (
           <NavLink to="/">{t.navStations}</NavLink>
         )}

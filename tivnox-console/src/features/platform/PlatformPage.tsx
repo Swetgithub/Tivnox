@@ -1,6 +1,7 @@
 import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { StateBlock } from "../../components/ui";
 import { api } from "../../lib/api";
 import { t } from "../../lib/strings";
@@ -14,7 +15,7 @@ export function PlatformPage() {
   const tenants = useQuery({
     queryKey: ["platform-tenants"],
     queryFn: () => api.platformTenants(),
-    enabled: me.role === "PLATFORM_ADMIN" && me.totpEnabled === true,
+    enabled: me.role === "PLATFORM_ADMIN" && (me.requireTwoFactor !== true || me.totpEnabled === true),
   });
   const [email, setEmail] = useState("");
   const [parlorName, setParlorName] = useState("");
@@ -41,7 +42,7 @@ export function PlatformPage() {
   if (me.role !== "PLATFORM_ADMIN") {
     return <StateBlock title={t.forbidden} />;
   }
-  if (me.totpEnabled !== true) {
+  if (me.requireTwoFactor && me.totpEnabled !== true) {
     return <StateBlock title={t.totpRequiredPlatform} />;
   }
   if (tenants.isPending) {
@@ -54,6 +55,7 @@ export function PlatformPage() {
   return (
     <div className="space-y-6">
       <h2 className="text-xl">{t.platformTitle}</h2>
+      <p className="text-sm"><Link to="/platform/admins">{t.adminsTitle}</Link></p>
       <form className="panel space-y-3 rounded-2xl p-4" onSubmit={(event) => { event.preventDefault(); invite.mutate(); }}>
         <h3>{t.inviteOwner}</h3>
         <div className="field">

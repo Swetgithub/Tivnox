@@ -7,6 +7,7 @@ const password = "Playwright-Owner-12";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 120_000,
+  workers: 1,
   use: {
     baseURL: "http://localhost:5173",
     ...devices["Desktop Chrome"],

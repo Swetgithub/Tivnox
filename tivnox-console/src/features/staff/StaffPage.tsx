@@ -1,6 +1,7 @@
 import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { StateBlock } from "../../components/ui";
 import { ApiError, api } from "../../lib/api";
 import { passwordRuleState } from "../../lib/passwordRules";
@@ -43,6 +44,7 @@ export function StaffPage() {
   }
   return (
     <div className="space-y-6">
+      <p className="text-sm"><Link to="/">{t.backHome}</Link></p>
       <h2 className="text-xl">{t.staffTitle}</h2>
       <form className="panel space-y-3 rounded-2xl p-4" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
         <h3>{t.staffAdd}</h3>

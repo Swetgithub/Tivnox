@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { StateBlock } from "../../components/ui";
 import { api } from "../../lib/api";
 import { t } from "../../lib/strings";
@@ -25,6 +26,7 @@ export function AuditPage() {
   );
   return (
     <div>
+      <p className="text-sm"><Link to="/">{t.backHome}</Link></p>
       <h2 className="text-xl">{t.auditTitle}</h2>
       <label className="field mt-4 max-w-sm text-sm">
         {t.auditFilter}

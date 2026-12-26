@@ -1,7 +1,7 @@
 import * as Label from "@radix-ui/react-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApiError, api } from "../../lib/api";
 import { passwordRuleState } from "../../lib/passwordRules";
 import { t } from "../../lib/strings";
@@ -52,9 +52,10 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-8">
+      <p className="text-sm"><Link to={me.role === "PLATFORM_ADMIN" ? "/platform" : "/"}>{me.role === "PLATFORM_ADMIN" ? t.platform : t.backHome}</Link></p>
       <h2 className="text-xl">{t.accountTitle}</h2>
       <p className="muted text-sm">{me.email}</p>
-      {me.role === "OWNER" ? (
+      {me.role === "OWNER" || me.role === "PLATFORM_ADMIN" ? (
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); saveProfile.mutate(); }}>
           <div className="field">
             <Label.Root htmlFor="display-name">{t.displayName}</Label.Root>
@@ -64,16 +65,20 @@ export function AccountPage() {
             <Label.Root htmlFor="phone">{t.phone}</Label.Root>
             <input id="phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
           </div>
-          <div className="field">
-            <Label.Root htmlFor="parlor-name">{t.parlorName}</Label.Root>
-            <input id="parlor-name" value={parlorName} onChange={(event) => setParlorName(event.target.value)} />
-          </div>
-          <section className="panel rounded-2xl p-4">
-            <h3>{t.planReadOnly}</h3>
-            <p className="text-sm">{t.tenantStatus}: {me.tenantStatus}</p>
-            <p className="text-sm">{t.maxStations}: {me.stationsUsed ?? 0}/{me.maxStations ?? "—"}</p>
-            <p className="text-sm">{t.validUntil}: {me.validUntil ?? "—"}</p>
-          </section>
+          {me.role === "OWNER" ? (
+            <div className="field">
+              <Label.Root htmlFor="parlor-name">{t.parlorName}</Label.Root>
+              <input id="parlor-name" value={parlorName} onChange={(event) => setParlorName(event.target.value)} />
+            </div>
+          ) : null}
+          {me.role === "OWNER" ? (
+            <section className="panel rounded-2xl p-4">
+              <h3>{t.planReadOnly}</h3>
+              <p className="text-sm">{t.tenantStatus}: {me.tenantStatus}</p>
+              <p className="text-sm">{t.maxStations}: {me.stationsUsed ?? 0}/{me.maxStations ?? "—"}</p>
+              <p className="text-sm">{t.validUntil}: {me.validUntil ?? "—"}</p>
+            </section>
+          ) : null}
           <button className="btn" type="submit" disabled={saveProfile.isPending}>{t.save}</button>
         </form>
       ) : null}

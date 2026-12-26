@@ -178,8 +178,8 @@ export function StationDetail({
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40" />
-        <Dialog.Content className="sheet fixed inset-y-0 right-0 w-full overflow-y-auto p-5 md:max-w-md">
+        <Dialog.Overlay className="fixed inset-0 z-20 bg-black/40" />
+        <Dialog.Content className="sheet station-sheet fixed inset-y-0 right-0 z-30 w-full overflow-y-auto p-5 md:max-w-md">
           <div className="flex items-start justify-between gap-3">
             <Dialog.Title className="text-xl">{view?.name ?? t.stationDetail}</Dialog.Title>
             <Dialog.Close className="btn secondary" type="button">{t.close}</Dialog.Close>
@@ -350,16 +350,26 @@ export function StationDetail({
 function SessionTimes({ session, now }: { session: SessionView; now: number }) {
   const timing = sessionTiming(session, now);
   return (
-    <dl className="grid grid-cols-2 gap-3 text-sm">
-      <div><dt className="muted">{t.startedBy}</dt><dd>{session.started_by ?? "—"}</dd></div>
-      <div><dt className="muted">{t.startedAt}</dt><dd>{formatDateTime(session.start_at)}</dd></div>
-      <div><dt className="muted">{t.paidTime}</dt><dd>{formatDuration(timing.paidMs / 1000)}</dd></div>
-      <div><dt className="muted">{t.extraTime}</dt><dd>{formatDuration(timing.extraMs / 1000)}</dd></div>
-      <div><dt className="muted">{t.elapsed}</dt><dd className="tabular">{formatRemaining(timing.elapsedMs)}</dd></div>
-      <div><dt className="muted">{t.paidRemaining}</dt><dd className="tabular">{formatRemaining(timing.paidRemainingMs)}</dd></div>
-      <div><dt className="muted">{t.extraRemaining}</dt><dd className="tabular">{formatRemaining(timing.extraRemainingMs)}</dd></div>
-      <div><dt className="muted">{t.scheduledLock}</dt><dd>{formatClock(session.lock_at)}</dd></div>
-    </dl>
+    <div className="space-y-4">
+      <div
+        className="timer-ring"
+        style={{
+          ["--timer-pct" as string]: `${Math.max(0, Math.min(100, timing.paidMs === 0 ? 0 : (timing.paidRemainingMs / timing.paidMs) * 100))}%`,
+        }}
+      >
+        <strong>{formatRemaining(timing.paidRemainingMs)}</strong>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div><dt className="muted">{t.startedBy}</dt><dd>{session.started_by ?? "—"}</dd></div>
+        <div><dt className="muted">{t.startedAt}</dt><dd>{formatDateTime(session.start_at)}</dd></div>
+        <div><dt className="muted">{t.paidTime}</dt><dd>{formatDuration(timing.paidMs / 1000)}</dd></div>
+        <div><dt className="muted">{t.extraTime}</dt><dd>{formatDuration(timing.extraMs / 1000)}</dd></div>
+        <div><dt className="muted">{t.elapsed}</dt><dd className="tabular">{formatRemaining(timing.elapsedMs)}</dd></div>
+        <div><dt className="muted">{t.paidRemaining}</dt><dd className="tabular">{formatRemaining(timing.paidRemainingMs)}</dd></div>
+        <div><dt className="muted">{t.extraRemaining}</dt><dd className="tabular">{formatRemaining(timing.extraRemainingMs)}</dd></div>
+        <div><dt className="muted">{t.scheduledLock}</dt><dd>{formatClock(session.lock_at)}</dd></div>
+      </dl>
+    </div>
   );
 }
 

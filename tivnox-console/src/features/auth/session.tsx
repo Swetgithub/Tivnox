@@ -64,29 +64,29 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (boot.isError || !boot.data) {
     return <Navigate to="/login" replace />;
   }
-  if (boot.data.role === "PLATFORM_ADMIN" && boot.data.totpEnabled !== true && window.location.pathname !== "/account") {
+  if (boot.data.mustChangePassword && window.location.pathname !== "/change-password") {
+    return <Navigate to="/change-password" replace />;
+  }
+  if (
+    boot.data.role === "PLATFORM_ADMIN" &&
+    boot.data.requireTwoFactor === true &&
+    boot.data.totpEnabled !== true &&
+    window.location.pathname !== "/account"
+  ) {
     return <Navigate to="/account" replace />;
   }
   return <AuthContext.Provider value={boot.data}>{children}</AuthContext.Provider>;
 }
 
 export function useTheme() {
-  const [override, setOverride] = useState<"dark" | "light" | null>(null);
-  const [systemLight, setSystemLight] = useState(() => window.matchMedia("(prefers-color-scheme: light)").matches);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const apply = () => setSystemLight(media.matches);
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, []);
-  const theme = override ?? (systemLight ? "light" : "dark");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   return {
     theme,
     toggle() {
-      setOverride(theme === "dark" ? "light" : "dark");
+      setTheme((current) => (current === "dark" ? "light" : "dark"));
     },
   };
 }

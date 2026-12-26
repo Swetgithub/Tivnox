@@ -1,0 +1,177 @@
+.fx-root {
+  position: relative;
+  isolation: isolate;
+}
+.fx-dots, .fx-grid {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+.fx-dots {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 18%, transparent) 1px, transparent 0);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
+}
+.fx-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 70%);
+}
+.fx-glow {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%);
+}
+.glass-card, .auth-card, .panel, .card, .sheet {
+  background: color-mix(in srgb, var(--bg-raise) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  backdrop-filter: blur(16px);
+  border-radius: 16px;
+}
+.auth-card { padding: 24px; position: relative; overflow: hidden; }
+.password-row { display: flex; gap: 8px; }
+.password-row input { flex: 1; }
+.password-row .btn { white-space: nowrap; }
+.station-sheet { padding-top: 24px; }
+.fx-beam {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  overflow: hidden;
+}
+.fx-beam::before {
+  content: "";
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  background: conic-gradient(from 0deg, transparent, var(--beam, #8fbfa2), transparent 40%);
+  offset-path: rect(0 auto auto 0 round 16px);
+  animation: fx-beam 6s linear infinite;
+}
+.fx-shine {
+  position: relative;
+  overflow: hidden;
+}
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, transparent, color-mix(in srgb, var(--ink) 35%, transparent), transparent);
+  background-size: 200% 100%;
+  animation: fx-shine 3.2s linear infinite;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.btn.shimmer, .btn.fx-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn.shimmer::after, .btn.fx-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, color-mix(in srgb, #fff 35%, transparent) 50%, transparent 80%);
+  transform: translateX(-120%);
+  animation: fx-shimmer 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.btn:active { transform: scale(0.98); }
+.fx-spot {
+  position: relative;
+  overflow: hidden;
+}
+.fx-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(180px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--beam, #fff) 22%, transparent), transparent 55%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.fx-spot:hover::before, .fx-spot:focus-visible::before { opacity: 1; }
+.fx-fade {
+  animation: fx-fade 420ms ease both;
+  animation-delay: var(--fade-delay, 0ms);
+}
+.fx-ticker { font-variant-numeric: tabular-nums; }
+.fx-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--good);
+  display: inline-block;
+  animation: fx-pulse 1.6s ease-in-out infinite;
+}
+.bento {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.bento-tile {
+  padding: 16px;
+  min-height: 88px;
+}
+.timer-ring {
+  width: 160px;
+  height: 160px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at center, var(--bg-raise) 62%, transparent 63%),
+    conic-gradient(var(--beam, var(--good)) var(--timer-pct, 0%), color-mix(in srgb, var(--line) 80%, transparent) 0);
+  margin: 0 auto;
+}
+.timer-ring strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.station-card[data-state="RUNNING"] { box-shadow: 0 0 0 1px color-mix(in srgb, #3dbe7a 45%, transparent); }
+.station-card[data-state="GRACE"] { box-shadow: 0 0 0 1px color-mix(in srgb, #e2b15a 45%, transparent); }
+.station-card[data-state="EXPIRED"] { box-shadow: 0 0 0 1px color-mix(in srgb, #e09a94 45%, transparent); }
+.station-card[data-state="RELEASED"] { box-shadow: 0 0 0 1px color-mix(in srgb, #2bb3a3 45%, transparent); }
+.station-card[data-state="LOCKED"] { box-shadow: 0 0 0 1px color-mix(in srgb, #7b78e0 45%, transparent); }
+.station-card[data-state="OFFLINE"] { box-shadow: 0 0 0 1px color-mix(in srgb, #8b93a1 45%, transparent); }
+.station-card[data-state="NO_DEVICE"] { box-shadow: 0 0 0 1px color-mix(in srgb, #8a8f99 35%, transparent); }
+.skeleton {
+  background: linear-gradient(90deg, var(--neutral-bg), var(--bg-raise), var(--neutral-bg));
+  background-size: 200% 100%;
+  animation: fx-skeleton 1.2s linear infinite;
+}
+@keyframes fx-beam { to { offset-distance: 100%; } }
+@keyframes fx-shine { to { background-position: 200% 0; } }
+@keyframes fx-shimmer { 50% { transform: translateX(120%); } 100% { transform: translateX(120%); } }
+@keyframes fx-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fx-pulse { 50% { opacity: 0.35; transform: scale(0.85); } }
+@keyframes fx-skeleton { to { background-position: -200% 0; } }
+html[data-paused="true"] .fx-beam::before,
+html[data-paused="true"] .fx-shine::after,
+html[data-paused="true"] .btn.shimmer::after,
+html[data-paused="true"] .fx-pulse,
+html[data-paused="true"] .skeleton {
+  animation-play-state: paused;
+}
+@media (max-width: 720px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-beam, .fx-spot::before, .fx-shine::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-beam, .fx-shine::after, .btn.shimmer::after, .fx-pulse, .fx-fade, .fx-spot::before, .skeleton {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+  .fx-fade { opacity: 1; transform: none; }
+  .btn:active { transform: none; }
+}

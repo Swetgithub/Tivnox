@@ -7,6 +7,7 @@ import type {
   Me,
   Page,
   PaymentRow,
+  PlatformAdmin,
   PlatformStation,
   PlatformTenant,
   Problem,
@@ -296,6 +297,49 @@ export const api = {
   },
   platformPayments(id: string) {
     return send(`/api/v1/platform/tenants/${id}/payments`, {}, true).then((response) => ok<PaymentRow[]>(response));
+  },
+  platformAdmins(query?: string) {
+    const suffix = query && query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+    return send(`/api/v1/platform/admins${suffix}`, {}, true).then((response) => ok<PlatformAdmin[]>(response));
+  },
+  createAdmin(body: {
+    email: string;
+    displayName?: string;
+    parlorName: string;
+    phone?: string;
+    maxStations: number;
+    validUntil: string;
+    password: string;
+    mustChangePassword: boolean;
+  }) {
+    return send("/api/v1/platform/admins", { method: "POST", body }, true).then((response) =>
+      ok<{ tenant_id: string; user_id: string; owner_email: string }>(response),
+    );
+  },
+  editAdmin(
+    id: string,
+    body: { email?: string; displayName?: string; phone?: string; parlorName?: string; maxStations?: number; validUntil?: string },
+  ) {
+    return send(`/api/v1/platform/admins/${id}`, { method: "PATCH", body }, true).then((response) => ok<{ id: string }>(response));
+  },
+  resetAdminPassword(id: string, password: string, mustChangePassword: boolean) {
+    return send(`/api/v1/platform/admins/${id}/reset-password`, { method: "POST", body: { password, mustChangePassword } }, true).then(
+      (response) => ok<{ id: string }>(response),
+    );
+  },
+  disableAdmin(id: string) {
+    return send(`/api/v1/platform/admins/${id}/disable`, { method: "POST" }, true).then((response) => ok<{ status: string }>(response));
+  },
+  enableAdmin(id: string) {
+    return send(`/api/v1/platform/admins/${id}/enable`, { method: "POST" }, true).then((response) => ok<{ status: string }>(response));
+  },
+  resendAdminInvite(id: string) {
+    return send(`/api/v1/platform/admins/${id}/resend`, { method: "POST" }, true).then((response) =>
+      ok<{ invite_url: string }>(response),
+    );
+  },
+  archiveAdmin(id: string) {
+    return send(`/api/v1/platform/admins/${id}/archive`, { method: "POST" }, true).then((response) => ok<{ status: string }>(response));
   },
   addPayment(
     id: string,

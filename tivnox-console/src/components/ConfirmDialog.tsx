@@ -24,8 +24,8 @@ export function ConfirmDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50" />
-        <Dialog.Content className="sheet fixed left-1/2 top-1/2 w-[min(440px,calc(100%-24px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Content className="sheet fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100%-24px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6">
           <Dialog.Title className="text-lg">{title}</Dialog.Title>
           <Dialog.Description className="muted mt-2 text-sm">{body}</Dialog.Description>
           {children}
