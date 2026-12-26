@@ -49,4 +49,5 @@ Source: Section 18. Phases 0, 5, 6, 7, and 8 are out of this sprint.
 - [x] Staging and production flavors, configurable server URL, unsigned universal APK names, `docs/tv-install.md`.
 - [x] FR-C22–FR-C24 invite-only access, plan expiry, persistent dev data, Console polish. V7 migration. Real TVs still unverified.
 - [x] Docker files for server, Console, compose, scripts, and the image workflow. Not built here. Docker is not installed. CI has not run.
+- [x] Console rebuild 2026-12-26: env super admin, `/platform/admins`, two-step login, forced password change, UX audit 2, CSS effects. Server 49 passed. Vitest 16 passed. Playwright 9 passed.
 

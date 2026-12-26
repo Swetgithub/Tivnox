@@ -16,17 +16,17 @@ Modules under `com.tivnox.server`: `shared`, `identity`, `tenancy`, `station`, `
 
 `AuthController` returns `access_token`, `token_type`, `expires_in`. Cookie name `tivnox_refresh`, HttpOnly, Secure, SameSite=Strict, path `/api/v1/auth`.
 
-`Me` JSON is Jackson's record names: `id`, `email`, `role`, `tenantName`, `serverTime`.
+`Me` JSON is Jackson's record names: `id`, `email`, `role`, `tenantName`, `serverTime`, `mustChangePassword`, `requireTwoFactor`, `timeScale`, `secondsPerOwnerMinute`.
 
 `PasswordPolicy` rejects length under 12 and lines in `common-passwords.txt`. Argon2id is `Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8` (ADR 0003).
 
-`TotpService` (ADR 0008) encrypts the owner secret with AES-GCM before `users.totp_secret_enc`. `POST /api/v1/auth/2fa/setup` stores it with `totp_enabled` still false. `/2fa/enable` checks a 6-digit code, then inserts eight SHA-256 recovery hashes (V5). Login returns `TOTP_REQUIRED` when the password is right and the code is missing. A wrong code is `AUTH_FAILED`. Staff are forbidden by `SecurityConfig`.
+`TotpService` (ADR 0008) encrypts the owner secret with AES-GCM before `users.totp_secret_enc`. `POST /api/v1/auth/2fa/setup` stores it with `totp_enabled` still false. `/2fa/enable` checks a 6-digit code, then inserts eight SHA-256 recovery hashes (V5). Login returns `TOTP_REQUIRED` when the password is right and the code is missing. A wrong code is `TOTP_INVALID` with the text `That code is not right.` A wrong password stays `AUTH_FAILED`. Staff are forbidden by `SecurityConfig`.
 
-`OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`. The same email returns the existing tenant. `create-platform-admin` inserts a `PLATFORM_ADMIN` on the reserved platform tenant. `DevSeed` (`dev` profile only) creates `admin@tivnox.local` with TOTP already on and `owner@demo.tivnox.local`. See `docs/SETUP.md`.
+`OperatorService.createTenantAndOwner` uses the Flyway datasource so it can insert before a tenant GUC exists. Invoke with `--tivnox.operator.action=create-tenant`. The same email returns the existing tenant. `create-platform-admin` inserts a `PLATFORM_ADMIN` on the reserved platform tenant. `reset-2fa` clears that admin's TOTP. `SuperAdminEnsure` runs on every start when `TIVNOX_SUPERADMIN_EMAIL` and `TIVNOX_SUPERADMIN_PASSWORD` are set. `DevSeed` (`dev` profile only) still creates the local seed when those variables are empty. See `docs/SETUP.md`.
 
 `InviteResetService` stores SHA-256 token hashes. Invites last 48 hours. Resets last 1 hour, are single use, and revoke refresh tokens. Forgot-password answers are identical for unknown emails and are rate limited. `EmailSender` logs the link when `SMTP_HOST` is empty.
 
-`PlatformService` lists parlors through `SECURITY DEFINER` functions (ADR 0009). Platform APIs require `PLATFORM_ADMIN` and `totp_enabled`. `EntitlementService` rejects new sessions and new pairings with `SUBSCRIPTION_INACTIVE` after `valid_until` plus `TIVNOX_EXPIRY_GRACE_DAYS` (default 3). A new station past `max_stations` is `STATION_LIMIT`. `plan-sweep` emails the reminder once per `valid_until` and locks idle stations after grace.
+`PlatformService` lists parlors through `SECURITY DEFINER` functions (ADR 0009). `PlatformAdminService` lists and edits owners the same way (V8). Platform APIs require `PLATFORM_ADMIN`. When `tivnox.superadmin.require-2fa` is true they also require `totp_enabled`. A wrong TOTP code is `TOTP_INVALID`. `must_change_password` blocks every API except me, password, logout, and refresh. `EntitlementService` rejects new sessions and new pairings with `SUBSCRIPTION_INACTIVE` after `valid_until` plus `TIVNOX_EXPIRY_GRACE_DAYS` (default 3). A new station past `max_stations` is `STATION_LIMIT`. `plan-sweep` emails the reminder once per `valid_until` and locks idle stations after grace.
 
 ### Stations and devices
 
@@ -56,7 +56,7 @@ Simulator scenarios: `normal`, `drop-connection`, `slow-ack`, `reject-command`, 
 
 `api.ts` sends `credentials: "include"` and `X-Tivnox-Request: 1`. A 401 refreshes once and retries once. Concurrent 401s share one in-flight refresh so a rotated cookie is not reused. `ws.ts` takes a single-use ticket, and on reconnect the shell invalidates `["stations"]` and `["station"]`. A pending command clears when `command.result` arrives, or after 15 seconds with a visible timeout message.
 
-Screens: `LoginPage`, `ForgotPage`, `TokenPasswordPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`, `PlatformPage`. Router in `src/app/router.tsx`. `/platform` is only for `PLATFORM_ADMIN`. Owner-only: add station, rename, unlink, staff, audit, settings, profile. Staff can start, extend, lock, and release. Station detail shows Device health from `device_health.failed`. The Extend toast Undo only dismisses the toast (A-35).
+Screens: `LoginPage`, `ForgotPage`, `TokenPasswordPage`, `ChangePasswordPage`, `NotFoundPage`, `MasterPage`, `StationDetail`, `AddStationDialog`, `StaffPage`, `AuditPage`, `AccountPage`, `PlatformPage`, `AdminsPage`. Router in `src/app/router.tsx`. `/platform` and `/platform/admins` are only for `PLATFORM_ADMIN`. Visual effects live in `src/components/fx/` (ADR 0014). Owner-only: add station, rename, unlink, staff, audit, settings, profile. Staff can start, extend, lock, and release. Station detail shows Device health from `device_health.failed`. The Extend toast Undo only dismisses the toast (A-35).
 
 Invariants: do not treat HTTP 202 as success. Do not let the console pick a deadline. Remaining paid time, extra time, and booked durations are computed in `sessionTiming.ts` from `start_at`, `paid_end_at`, and `lock_at`. Do not send `name` and `station_id` together. Grace default is settings `default_grace_minutes` or 10.
 

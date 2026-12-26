@@ -4,7 +4,7 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 
 | ID | Default in use |
 |---|---|
-| A-01 | Superseded by Section 22 for invites. The first platform admin is still an operator command or the dev seed. |
+| A-01 | Superseded by Section 22 for invites. The first platform admin is ensured from `TIVNOX_SUPERADMIN_EMAIL` and `TIVNOX_SUPERADMIN_PASSWORD` on every start, or by operator command, or by the dev seed when those variables are empty. |
 | A-02 | Android minSdk 28. Display is out of this sprint. |
 | A-03 | Heartbeat 30 s. Offline after 75 s. |
 | A-04 | Pairing code TTL 10 min. 5 wrong attempts per owner per 10 min. |
@@ -41,3 +41,5 @@ Defaults from Section 20. Extra rows are gaps where the spec is silent.
 | A-35 | The Extend toast Undo dismisses the message. The extend is already committed; there is no un-extend API. |
 | A-36 | Dev credentials are documented in `docs/SETUP.md`. The seed runs only on the `dev` profile and throws if `prod` is also active. |
 | A-37 | An invite URL is returned to the platform admin as well as emailed, so a parlor can be opened when SMTP is off. |
+| A-38 | Archive sets the parlor to `ARCHIVED` and disables the owner. History stays. There is no delete API. |
+| A-39 | Direct owner create stores the founder-chosen password and defaults `must_change_password` to true. |

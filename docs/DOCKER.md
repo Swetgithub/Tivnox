@@ -10,7 +10,7 @@ The stack is PostgreSQL, the server, and the Console. The Console container serv
 2. Copy the repository, or copy only `infra/`, `scripts/`, and the two images.
 3. From the repository root, create secrets: `scripts/gen-env.sh` or `scripts/gen-env.ps1`. The script stops if `infra/.env` already exists.
 4. Start the stack: `docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build`.
-5. Open `http://localhost`. Create the first platform admin with the command below, then sign in and turn on TOTP.
+5. Open `http://localhost`. Set `TIVNOX_SUPERADMIN_EMAIL` and `TIVNOX_SUPERADMIN_PASSWORD` in `infra/.env`, restart the server, then sign in. Turn on TOTP when `TIVNOX_SUPERADMIN_REQUIRE_2FA` is true.
 
 Use `http://localhost`, not a LAN address. The refresh cookie is `Secure`, and browsers accept that cookie on `http://localhost`. A real domain should use the HTTPS profile.
 
@@ -25,7 +25,7 @@ Use `http://localhost`, not a LAN address. The refresh cookie is `Secure`, and b
 | Volume `tivnox_pgdata` | Database files. Survives `docker compose down`. Removed by `down -v` |
 | Volumes `tivnox_caddy_data`, `tivnox_caddy_config` | Caddy certificates, only with profile `https` |
 
-Every variable is listed in `infra/.env.example`. Secrets are `POSTGRES_PASSWORD`, `DB_MIGRATION_PASSWORD`, `DB_PASSWORD`, `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY`, and `SMTP_PASSWORD` when mail is enabled.
+Every variable is listed in `infra/.env.example`. Secrets are `POSTGRES_PASSWORD`, `DB_MIGRATION_PASSWORD`, `DB_PASSWORD`, `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY`, `TIVNOX_SUPERADMIN_PASSWORD`, and `SMTP_PASSWORD` when mail is enabled. `scripts/gen-env.sh` and `scripts/gen-env.ps1` do not invent the platform admin password.
 
 The server image uses the `prod` profile and does not start embedded PostgreSQL. JVM memory comes from `JAVA_TOOL_OPTIONS`. The default HTTP stack sets `TIVNOX_SECURITY_REQUIRE_TLS=false`, because the prod profile otherwise requires HTTPS and the health check is plain HTTP. With the HTTPS profile, set that variable to `true` and set `TIVNOX_CONSOLE_PORT=18080` so Caddy can bind port 80. Point `TIVNOX_DOMAIN` at this machine, and set `CORS_ALLOWED_ORIGINS` and `TIVNOX_CONSOLE_URL` to `https://your-domain`.
 
@@ -37,18 +37,19 @@ Leave `TIVNOX_API_BASE` empty. The browser then calls the same origin, and the r
 
 ## First platform admin
 
-The server must already be healthy. This starts a second process inside the server container and does not use the web port:
+Put the founder email and password in `infra/.env` as `TIVNOX_SUPERADMIN_EMAIL` and `TIVNOX_SUPERADMIN_PASSWORD`. Restart the server container. Every start ensures that platform admin and rotates the stored hash to match the variable. The password must be at least 12 characters and must not be a common password. The log line is `super admin ensured for <email>`. There is no public signup.
+
+If the phone is lost:
 
 ```
 docker compose -f infra/docker-compose.yml --env-file infra/.env exec server \
   java -jar /app/app.jar \
   --spring.main.web-application-type=none \
-  --tivnox.operator.action=create-platform-admin \
-  --admin-email=admin@example.com \
-  --admin-password=replace-with-12-chars
+  --tivnox.operator.action=reset-2fa \
+  --admin-email=admin@example.com
 ```
 
-The password must be at least 12 characters and must not be in the common-password list. The same email is left unchanged. The admin signs in and turns on TOTP before the platform pages work. There is no public signup.
+The older `create-platform-admin` operator command still works when the environment variables are empty.
 
 ## Backup and restore
 

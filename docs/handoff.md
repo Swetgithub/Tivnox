@@ -1,3 +1,13 @@
+# Handoff (2026-12-26, Console rebuild)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- Super admin is ensured from `TIVNOX_SUPERADMIN_EMAIL` and `TIVNOX_SUPERADMIN_PASSWORD` on every start. `reset-2fa --admin-email=...` clears a lost authenticator. Login is two steps. `/platform/admins` can create, edit, disable, and archive owners. A temporary password forces `/change-password`.
+- Sign in with the email you set. The password is the value of `TIVNOX_SUPERADMIN_PASSWORD`, or the local seed in `DevSeed` when those variables are empty in `dev`. Docs do not repeat the password. If the server asks for a code, enter the authenticator code on the second step.
+- `gradlew test`: 49 passed, 0 failed. Console Vitest: 16 passed. Playwright: 9 passed. Production JavaScript: 197.72 KB gzipped (193.94 KB before).
+- Screenshots: `docs/ui/`. UX notes: `docs/ux-audit-2.md`. Effects: ADR 0014. Super admin: ADR 0013.
+- Repeated Playwright runs can hit the login rate limit (5 failures in 10 minutes per IP). Wait for the window. Do not raise the limit.
+- Docker is not installed. Images and compose were not run. Real TVs are not verified. No automated WCAG scanner.
+
 # Handoff (2026-12-18, CI and migration-role audit)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
@@ -28,7 +38,7 @@
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
 - Invite-only access, plan limits, persistent embedded PostgreSQL, and Console polish are in the tree. Setup for a new PC is `docs/SETUP.md`.
 - Verified after the docs commit: `gradlew test --rerun-tasks` 42 passed, 0 failed. Console Vitest 15 passed, 0 failed. Earlier Playwright happy path, invite path, and screenshots passed. `bootJar` succeeded. The log tail showed a connection interrupt while the JVM was stopping; the test XML files have 0 failures.
-- Dev seed (dev profile only): `admin@tivnox.local` / `Platform-Admin-12`, TOTP secret `JBSWY3DPEHPK3PXP`; demo owner `owner@demo.tivnox.local` / `Demo-Owner-12`.
+- Dev seed (dev profile only) creates `admin@tivnox.local` and `owner@demo.tivnox.local`. The seed passwords stay in `DevSeed` and are not repeated here.
 - Cross-tenant platform reads use SECURITY DEFINER functions (ADR 0009). `tivnox_app` has no BYPASSRLS.
 - Real TVs are not verified. Do not push.
 

@@ -66,6 +66,8 @@ captures/
 # Local embedded PostgreSQL
 .tivnox-data/
 **/.tivnox-data/
+.tivnox-data-rebuild/
+**/.tivnox-data-rebuild/
 
 # OS / logs
 .DS_Store
