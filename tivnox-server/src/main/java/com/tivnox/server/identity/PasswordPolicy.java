@@ -39,8 +39,19 @@ public class PasswordPolicy {
     }
 
     public void check(String password) {
-        if (password == null || password.length() < 12 || common.contains(password.toLowerCase())) {
+        if (!accepts(password)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "Password does not meet the policy.");
+        }
+    }
+
+    public boolean accepts(String password) {
+        return password != null && password.length() >= 12 && !common.contains(password.toLowerCase());
+    }
+
+    public void requireStartupPassword(String password) {
+        if (!accepts(password)) {
+            throw new IllegalStateException(
+                    "TIVNOX_SUPERADMIN_PASSWORD does not meet the password policy: use at least 12 characters that are not a common password.");
         }
     }
 }

@@ -101,7 +101,7 @@ public class AuthService {
             if (!consumeSecondFactor(user, totpCode)) {
                 rateLimiter.failure(ip, normalized);
                 audit.record(user.tenantId(), "USER", user.id(), "LOGIN_FAILURE", "user", user.id(), ip);
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", "Invalid email or password.");
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "TOTP_INVALID", "That code is not right.");
             }
         }
         rateLimiter.success(normalized);
@@ -152,7 +152,7 @@ public class AuthService {
             String encoded = passwords.encoder().encode(newPassword);
             transactions.executeWithoutResult(status -> {
                 TenantGuc.apply(jdbc, tenantId);
-                jdbc.update("update users set password_hash = ? where id = ?", encoded, userId);
+                jdbc.update("update users set password_hash = ?, must_change_password = false where id = ?", encoded, userId);
                 jdbc.update("update refresh_tokens set revoked_at = now() where user_id = ? and revoked_at is null", userId);
             });
         } finally {
@@ -251,7 +251,8 @@ public class AuthService {
                     """
                     select u.id, u.email, u.role, t.name, u.display_name, u.phone, u.totp_enabled,
                            t.status, t.max_stations, t.valid_until,
-                           (select count(*) from stations s where s.archived_at is null)
+                           (select count(*) from stations s where s.archived_at is null),
+                           u.must_change_password
                     from users u join tenants t on t.id = u.tenant_id
                     where u.id = ?
                     """,
@@ -269,7 +270,8 @@ public class AuthService {
                             rs.getString(8),
                             rs.getInt(9),
                             rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant(),
-                            rs.getInt(11)),
+                            rs.getInt(11),
+                            rs.getBoolean(12)),
                     userId);
             });
         } finally {
@@ -463,7 +465,7 @@ public class AuthService {
 
     public record Me(UUID id, String email, String role, String tenantName, Instant serverTime, int timeScale,
             int secondsPerOwnerMinute, String displayName, String phone, boolean totpEnabled, String tenantStatus,
-            int maxStations, Instant validUntil, int stationsUsed) {
+            int maxStations, Instant validUntil, int stationsUsed, boolean mustChangePassword) {
     }
 
     public static final String SET_COOKIE = HttpHeaders.SET_COOKIE;

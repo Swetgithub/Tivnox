@@ -79,6 +79,10 @@ tivnox:
     starttls: ${SMTP_STARTTLS:true}
   plan:
     grace-days: ${TIVNOX_EXPIRY_GRACE_DAYS:3}
+  superadmin:
+    email: ${TIVNOX_SUPERADMIN_EMAIL:}
+    password: ${TIVNOX_SUPERADMIN_PASSWORD:}
+    require-2fa: ${TIVNOX_SUPERADMIN_REQUIRE_2FA:false}
   scheduler:
     poll-seconds: ${TIVNOX_SCHEDULER_POLL_SECONDS:5}
 db-scheduler:

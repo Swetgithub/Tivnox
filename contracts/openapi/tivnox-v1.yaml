@@ -9,7 +9,7 @@ paths:
       summary: Login
       responses:
         "200": { description: Access token plus refresh cookie }
-        "401": { description: AUTH_FAILED }
+        "401": { description: AUTH_FAILED, TOTP_REQUIRED, or TOTP_INVALID }
         "429": { description: RATE_LIMITED }
   /api/v1/auth/refresh:
     post:
@@ -90,6 +90,47 @@ paths:
       summary: Read-only station list for one parlor
       responses:
         "200": { description: Station names }
+  /api/v1/platform/admins:
+    get:
+      summary: Platform admin lists parlor owners
+      responses:
+        "200": { description: Owner rows }
+        "403": { description: FORBIDDEN or TOTP_REQUIRED }
+    post:
+      summary: Create an owner with an initial password
+      responses:
+        "200": { description: tenant_id, user_id, owner_email }
+        "409": { description: EMAIL_TAKEN }
+  /api/v1/platform/admins/{id}:
+    patch:
+      summary: Edit owner details, parlor name, max_stations, and valid_until
+      responses:
+        "200": { description: Updated }
+  /api/v1/platform/admins/{id}/reset-password:
+    post:
+      summary: Set a temporary owner password
+      responses:
+        "200": { description: Updated }
+  /api/v1/platform/admins/{id}/disable:
+    post:
+      summary: Disable an owner account
+      responses:
+        "200": { description: DISABLED }
+  /api/v1/platform/admins/{id}/enable:
+    post:
+      summary: Enable an owner account
+      responses:
+        "200": { description: ACTIVE }
+  /api/v1/platform/admins/{id}/resend:
+    post:
+      summary: Resend an unused invite
+      responses:
+        "200": { description: invite_url }
+  /api/v1/platform/admins/{id}/archive:
+    post:
+      summary: Archive a parlor instead of deleting it
+      responses:
+        "200": { description: ARCHIVED }
   /api/v1/platform/tenants/{id}/payments:
     get:
       summary: Payment ledger for one parlor

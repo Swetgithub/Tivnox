@@ -35,3 +35,5 @@ sed \
   "$example" > "$target"
 
 echo "Wrote infra/.env"
+echo "Set TIVNOX_SUPERADMIN_EMAIL and TIVNOX_SUPERADMIN_PASSWORD in infra/.env before the first prod start."
+echo "This script does not invent a platform admin password."

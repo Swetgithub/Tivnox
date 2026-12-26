@@ -24,6 +24,10 @@ public class OperatorCommand implements ApplicationRunner {
             operator.createPlatformAdmin(required(args, "admin-email"), required(args, "admin-password"));
             return;
         }
+        if ("reset-2fa".equals(action)) {
+            operator.resetPlatformAdminTotp(required(args, "admin-email"));
+            return;
+        }
         if (!"create-tenant".equals(action)) {
             return;
         }

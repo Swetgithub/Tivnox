@@ -20,6 +20,7 @@ import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -33,6 +34,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
+            MustChangePasswordFilter mustChangePasswordFilter,
             @Value("${tivnox.security.require-tls:false}") boolean requireTls) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -52,8 +54,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/stations/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/audit/**", "/api/v1/settings/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/auth/2fa/**").hasAnyRole("OWNER", "PLATFORM_ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/auth/profile").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/auth/profile").hasAnyRole("OWNER", "PLATFORM_ADMIN")
                         .anyRequest().authenticated())
+                .addFilterAfter(mustChangePasswordFilter, BearerTokenAuthenticationFilter.class)
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(request -> {
                             String path = request.getRequestURI();

@@ -1,4 +1,6 @@
 tivnox:
+  superadmin:
+    require-2fa: ${TIVNOX_SUPERADMIN_REQUIRE_2FA:true}
   security:
     require-tls: true
   scheduler:

@@ -47,8 +47,11 @@ public class DevSeed implements ApplicationRunner {
         if (List.of(environment.getActiveProfiles()).contains("prod")) {
             throw new IllegalStateException("dev seed refuses to run in prod");
         }
+        String envEmail = environment.getProperty("tivnox.superadmin.email", "");
+        String envPassword = environment.getProperty("tivnox.superadmin.password", "");
+        boolean envAdmin = envEmail != null && !envEmail.isBlank() && envPassword != null && !envPassword.isBlank();
         Integer existing = admin.queryForObject("select count(*) from users where email = ?", Integer.class, ADMIN_EMAIL);
-        if (existing == null || existing == 0) {
+        if (!envAdmin && (existing == null || existing == 0)) {
             String secret = "JBSWY3DPEHPK3PXP";
             admin.update(
                     """

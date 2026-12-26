@@ -25,3 +25,5 @@ $text = $text -replace "(?m)^TOTP_ENCRYPTION_KEY=.*$", "TOTP_ENCRYPTION_KEY=$(Ne
 $utf8 = New-Object System.Text.UTF8Encoding $false
 [System.IO.File]::WriteAllText($target, $text, $utf8)
 Write-Output "Wrote infra/.env"
+Write-Output "Set TIVNOX_SUPERADMIN_EMAIL and TIVNOX_SUPERADMIN_PASSWORD in infra/.env before the first prod start."
+Write-Output "This script does not invent a platform admin password."

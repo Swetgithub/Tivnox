@@ -32,7 +32,14 @@ class ContractSchemaTest {
                 "/api/v1/stations/{id}/release",
                 "/api/v1/auth/2fa/setup",
                 "/api/v1/auth/2fa/enable",
-                "/api/v1/auth/2fa/disable")) {
+                "/api/v1/auth/2fa/disable",
+                "/api/v1/platform/admins",
+                "/api/v1/platform/admins/{id}",
+                "/api/v1/platform/admins/{id}/reset-password",
+                "/api/v1/platform/admins/{id}/disable",
+                "/api/v1/platform/admins/{id}/enable",
+                "/api/v1/platform/admins/{id}/resend",
+                "/api/v1/platform/admins/{id}/archive")) {
             assertThat(openapi).contains(path);
         }
     }

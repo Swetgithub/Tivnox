@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,12 +38,19 @@ public class PlatformController {
     private final JdbcTemplate jdbc;
     private final TenantContext tenantContext;
     private final TransactionTemplate transactions;
+    private final boolean require2fa;
 
-    public PlatformController(PlatformService platform, JdbcTemplate jdbc, TenantContext tenantContext, TransactionTemplate transactions) {
+    public PlatformController(
+            PlatformService platform,
+            JdbcTemplate jdbc,
+            TenantContext tenantContext,
+            TransactionTemplate transactions,
+            @Value("${tivnox.superadmin.require-2fa:false}") boolean require2fa) {
         this.platform = platform;
         this.jdbc = jdbc;
         this.tenantContext = tenantContext;
         this.transactions = transactions;
+        this.require2fa = require2fa;
     }
 
     @GetMapping("/tenants")
@@ -118,7 +126,10 @@ public class PlatformController {
                 request.getRemoteAddr());
     }
 
-    private void requireTotp(Jwt jwt) {
+    void requireTotp(Jwt jwt) {
+        if (!require2fa) {
+            return;
+        }
         UUID tenantId = UUID.fromString(jwt.getClaimAsString("tid"));
         UUID userId = UUID.fromString(jwt.getSubject());
         tenantContext.set(tenantId);

@@ -129,10 +129,10 @@ public class InviteResetService {
                 }
                 if (invite) {
                     jdbc.update(
-                            "update users set password_hash = ?, status = 'ACTIVE' where id = ? and status = 'INVITED'",
+                            "update users set password_hash = ?, status = 'ACTIVE', must_change_password = false where id = ? and status = 'INVITED'",
                             encoded, token.userId());
                 } else {
-                    jdbc.update("update users set password_hash = ? where id = ? and status = 'ACTIVE'", encoded, token.userId());
+                    jdbc.update("update users set password_hash = ?, must_change_password = false where id = ? and status = 'ACTIVE'", encoded, token.userId());
                     jdbc.update("update refresh_tokens set revoked_at = now() where user_id = ? and revoked_at is null", token.userId());
                 }
             });

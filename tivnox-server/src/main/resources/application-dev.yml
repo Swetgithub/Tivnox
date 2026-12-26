@@ -5,6 +5,8 @@ logging:
   level:
     com.tivnox: DEBUG
 tivnox:
+  superadmin:
+    require-2fa: ${TIVNOX_SUPERADMIN_REQUIRE_2FA:false}
   security:
     require-tls: false
   scheduler:
