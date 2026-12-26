@@ -74,3 +74,8 @@ captures/
 Thumbs.db
 desktop.ini
 *.log
+
+# Cursor local history and scratch folders
+d-swet-*/
+.audit-tmp/
+Tivnox_Secret_Backup/
