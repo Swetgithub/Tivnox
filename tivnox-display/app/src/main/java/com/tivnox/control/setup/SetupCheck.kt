@@ -21,15 +21,19 @@ data class CheckItem(
 
 object SetupCheck {
     fun run(context: Context, connection: DeviceConnection?): List<CheckItem> {
-        val paired = !KeystoreTokenStore(context).read().isNullOrBlank()
+        return run(context, connection?.serverReachable() == true)
+    }
+
+    fun run(context: Context, serverReachable: Boolean): List<CheckItem> {
+        val paired = paired(context)
         val overlay = Settings.canDrawOverlays(context)
         val boot = bootEnabled(context)
         val notifications = notificationsOk(context)
         val battery = batteryOk(context)
-        val server = connection?.serverReachable() == true
+        val server = serverReachable
         return listOf(
             CheckItem("server", server, "Connect the TV to the same network as the Tivnox server and wait.", "adb shell ping -c 1 <server-host>"),
-            CheckItem("paired", paired, "Open this app and enter the 6-digit code in Tivnox Console.", "adb shell am start -n com.tivnox.control/.ui.MainActivity"),
+            CheckItem("paired", paired, "Enter the 6-digit code on this screen in Tivnox Console.", "adb shell am start -n com.tivnox.control/.ui.MainActivity"),
             CheckItem("overlay", overlay, "Allow Display over other apps for Tivnox. On many TVs: Settings, Apps, Special app access, Display over other apps.", "adb shell appops set com.tivnox.control SYSTEM_ALERT_WINDOW allow"),
             CheckItem("boot_receiver", boot, "Open Tivnox once after install so Android will start it after a power cut.", "adb shell am start -n com.tivnox.control/.ui.MainActivity"),
             CheckItem("notifications", notifications, "Allow notifications for Tivnox so the station service can stay running.", "adb shell pm grant com.tivnox.control android.permission.POST_NOTIFICATIONS"),
@@ -42,6 +46,14 @@ object SetupCheck {
     fun eventPayload(items: List<CheckItem>): String {
         val failed = failedIds(items).joinToString(",") { "\"$it\"" }
         return """{"name":"setup_check","failed":[$failed]}"""
+    }
+
+    private fun paired(context: Context): Boolean {
+        return try {
+            !KeystoreTokenStore(context).read().isNullOrBlank()
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun bootEnabled(context: Context): Boolean {

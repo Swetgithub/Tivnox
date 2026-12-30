@@ -1,5 +1,6 @@
 package com.tivnox.control.net
 
+import com.tivnox.control.diag.DisplayLog
 import com.tivnox.control.protocol.ApplyResult
 import com.tivnox.control.protocol.Deadlines
 import com.tivnox.control.protocol.DeviceState
@@ -53,16 +54,40 @@ class DeviceConnection(
 
     fun start() {
         if (!allowedUrl(baseUrl)) {
+            DisplayLog.e("server url rejected")
             return
         }
+        DisplayLog.i("connection start")
         job = scope.launch {
-            val token = store.read()
+            val token = try {
+                store.read()
+            } catch (error: Exception) {
+                DisplayLog.e("token read failed", error)
+                null
+            }
             if (token.isNullOrBlank()) {
                 pair()
             } else {
                 connect(token)
             }
         }
+    }
+
+    fun reportState() {
+        val webSocket = socket ?: return
+        if (!online) {
+            return
+        }
+        val session = engine.deadlines?.sessionId?.let { "\"$it\"" } ?: "null"
+        webSocket.send(frame("state", """{"state":"${engine.state.name}","session_id":$session,"ts":"${java.time.Instant.now()}"}"""))
+    }
+
+    fun reportEvent(name: String) {
+        val webSocket = socket ?: return
+        if (!online) {
+            return
+        }
+        webSocket.send(frame("event", """{"name":"$name"}"""))
     }
 
     fun stop() {
@@ -84,6 +109,16 @@ class DeviceConnection(
     }
 
     private suspend fun pair() {
+        try {
+            pairOnce()
+        } catch (error: Exception) {
+            DisplayLog.e("pairing failed", error)
+            delay(backoff())
+            pair()
+        }
+    }
+
+    private suspend fun pairOnce() {
         val installation = identity.installationId
         val body = """{"installation_id":"$installation","platform":"android","app_version":"1.1.0","capabilities":["overlay","mute","local_timer"]}"""
         val request = Request.Builder()
@@ -92,6 +127,7 @@ class DeviceConnection(
             .build()
         val created = http.newCall(request).execute()
         if (!created.isSuccessful) {
+            DisplayLog.i("pairing request refused")
             delay(backoff())
             pair()
             return
@@ -102,6 +138,7 @@ class DeviceConnection(
         val code = payload.getValue("code").jsonPrimitive.content
         val secret = payload.getValue("poll_secret").jsonPrimitive.content
         val expires = payload["expires_at"]?.jsonPrimitive?.content
+        DisplayLog.i("pairing code ready")
         onUi(code, expires, DeviceState.LOCKED)
         while (true) {
             delay(3_000)
@@ -123,6 +160,7 @@ class DeviceConnection(
                     result["station_name"]?.jsonPrimitive?.content.orEmpty(),
                 )
                 engine.markNewlyPaired()
+                DisplayLog.i("paired released")
                 onUi(null, null, DeviceState.RELEASED)
                 connect(token)
                 return

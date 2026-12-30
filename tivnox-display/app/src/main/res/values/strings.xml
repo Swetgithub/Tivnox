@@ -18,5 +18,11 @@
     <string name="setup_battery">Battery optimisation</string>
     <string name="setup_continue">Continue</string>
     <string name="setup_retry">Check again</string>
+    <string name="state_unpaired">UNPAIRED</string>
+    <string name="waiting_for_code">Waiting for a pairing code from the server.</string>
+    <string name="unpaired_waiting">UNPAIRED\nWaiting for a pairing code from the server.</string>
+    <string name="pair_instruction_expiry">Enter this code in Tivnox Console\n%1$s</string>
+    <string name="last_crash">Last crash</string>
+    <string name="service_failed">The station service could not start.</string>
 </resources>
 

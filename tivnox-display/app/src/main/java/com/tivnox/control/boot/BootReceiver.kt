@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.tivnox.control.diag.DisplayLog
+import com.tivnox.control.service.DisplayRuntime
 import com.tivnox.control.service.DisplayService
 
 class BootReceiver : BroadcastReceiver() {
@@ -18,14 +20,16 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
         val start = Intent(context, DisplayService::class.java)
+        DisplayLog.i("boot receiver $action")
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(start)
             } else {
                 context.startService(start)
             }
-        } catch (_: RuntimeException) {
-            context.startService(start)
+        } catch (error: RuntimeException) {
+            DisplayRuntime.lastError = "boot start failed: ${error.javaClass.simpleName}: ${error.message}"
+            DisplayLog.e("boot start failed", error)
         }
     }
 }
