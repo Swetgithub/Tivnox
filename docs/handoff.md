@@ -1,3 +1,12 @@
+# Handoff (2026-12-30, Display first launch)
+
+- Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.
+- The black first screen came from two source paths: the lock overlay covered Setup Check when overlay permission was already granted and the engine default was `LOCKED`, and the activity window and pairing layout were pure black with empty or dim text.
+- `MainActivity` now draws immediately. `OverlayDecision` refuses the overlay unless the device is paired, permission is granted, and the state requires it. Diagnostics, crash save, and tag `TivnoxDisplay` are in the app.
+- Engine tests: 33 passed, 0 failed, including `OverlayDecisionTest` 3. `assembleStagingDebug` succeeded. `lintStagingDebug`: 0 errors, 13 warnings. The staging debug APK contains the Section 13.6 permissions, both launcher categories, `specialUse`, and the subtype property.
+- Server `gradlew test --rerun-tasks`: 49 passed, 0 failed. Console Vitest: 16 passed.
+- Needs one run on the tablet. Follow `docs/tablet-test-checklist.md`. Real TVs are not verified. Do not push.
+
 # Handoff (2026-12-26, Console rebuild)
 
 - Directory: `D:\swet\swetdesktop\New folder (3)\Tivnox`. Branch: `feature/remaining`. Do not reset, clean, or push.

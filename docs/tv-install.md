@@ -32,7 +32,7 @@ Then open the APK again and choose Install.
 
 ## 3. Allow display over other apps
 
-Tivnox must cover the picture when a station is locked.
+Tivnox must cover the picture when a station is locked. An unpaired device does not show that black overlay. The first screen is Setup Check.
 
 1. Open Settings.
 2. Open Apps.
@@ -50,12 +50,12 @@ Open Tivnox from the TV app list. Android will not start the app after a power c
 
 ## 5. Run Setup Check
 
-The first screen is **Setup check**. Each line has a tick or a cross.
+The first screen is **Setup check**. The same screen shows Tivnox, the version, the server URL, the state, and a diagnostics panel. Each line has a tick or a cross.
 
 - A tick means that item is ready.
 - A cross shows one instruction. If the TV has no such settings screen, the line also shows a one-time `adb` command for a helper.
 
-Fix every cross, then choose **Check again**. When every line has a tick, choose **Continue**.
+While the device is unpaired, the 6-digit code appears on this screen when the server answers. Fix every cross, then choose **Check again**. When every line has a tick, choose **Continue**.
 
 ## 6. Pair with the 6-digit code
 

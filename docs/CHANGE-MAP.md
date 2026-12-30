@@ -27,6 +27,7 @@ Section 22 FR-C17–FR-C24 are in the code. Platform cross-tenant access is ADR 
 | A Console screen | `tivnox-console/src/features/` and `src/app/router.tsx` | Vitest plus Playwright if the happy path changes | Live socket and the 401 refresh retry |
 | Remaining or extra time on the station sheet | `tivnox-console/src/lib/sessionTiming.ts`, `StationDetail.tsx` | `session-timing.test.ts`, `SessionStateMachineTest` | Display must use `start_at`, `paid_end_at`, `lock_at` only |
 | TV screen text | `tivnox-display/app/src/main/res/values/strings.xml`, `DisplayService.render` | `SessionEngineTest` does not cover strings. No device test | Locked, starting, grace, expired overlays |
+| Whether the lock overlay may cover the screen | `OverlayDecision`, `DisplayService.render` | `OverlayDecisionTest` | An unpaired or RELEASED device must keep Setup Check or the pairing screen visible |
 | Access token lifetime | `tivnox.jwt.access-minutes` (15) and Console `armRefresh` | `Phase2IdentityTest` | Console refresh timer is `expires_in - 60` seconds |
 | Console 401 retry or pending command | `api.ts` refresh single-flight, `StationDetail.tsx` pending timeout and station refetch, `Shell.tsx` reconnect and `command.result` | `refresh-race.test.ts`, `pending.test.ts`, Playwright happy path | A stale `pending_command` keeps Release disabled; reuse of a rotated refresh token logs the owner out |
 | Offline threshold | `tivnox.presence.offline-after-seconds` (75) and heartbeat 30s | `Phase3ChannelTest` | Station chip flips to Offline |
